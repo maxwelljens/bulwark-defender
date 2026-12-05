@@ -1,7 +1,9 @@
 [gd_scene format=3 uid="uid://fh1soxge8psm"]
 
+[ext_resource type="Script" uid="uid://bfviqtbbpdtfn" path="res://entities/player/player_footsteps.gd" id="2_bls4j"]
 [ext_resource type="Script" uid="uid://i76x6nwbnrce" path="res://entities/player/player_controller.gd" id="2_ctrl"]
 [ext_resource type="PackedScene" uid="uid://pskaey5bbn5a" path="res://entities/player/player_model.tscn" id="2_sglur"]
+[ext_resource type="PackedScene" uid="uid://dic36156i55hk" path="res://ui/hud.tscn" id="3_sglur"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fmu24"]
 radius = 0.2
@@ -13,6 +15,9 @@ collision_mask = 3
 script = ExtResource("2_ctrl")
 model = NodePath("PlayerModel")
 camera = NodePath("Camera3D")
+
+[node name="Footsteps" type="AudioStreamPlayer" parent="." unique_id=472246624]
+script = ExtResource("2_bls4j")
 
 [node name="AudioListener3D" type="AudioListener3D" parent="." unique_id=697514419]
 doppler_tracking = 2
@@ -28,3 +33,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39999998, 0)
 shape = SubResource("CapsuleShape3D_fmu24")
 
 [node name="PlayerModel" parent="." unique_id=794062464 instance=ExtResource("2_sglur")]
+
+[node name="HUD" parent="." unique_id=647397456 instance=ExtResource("3_sglur")]

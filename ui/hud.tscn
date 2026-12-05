@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://dic36156i55hk"]
+
+[ext_resource type="Theme" uid="uid://dnqw4hntkc13m" path="res://ui/hud_theme.tres" id="1_rbyyf"]
+
+[node name="HUD" type="Control" unique_id=647397456]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_rbyyf")
+
+[node name="CurrentEquipment" type="PanelContainer" parent="." unique_id=895831071]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 15.0
+offset_top = -121.0
+offset_right = 285.0
+offset_bottom = -15.0
+grow_vertical = 0
+
+[node name="MarginContainer" type="MarginContainer" parent="CurrentEquipment" unique_id=1532181272]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CurrentEquipment/MarginContainer" unique_id=1199708692]
+layout_mode = 2
+
+[node name="Name" type="RichTextLabel" parent="CurrentEquipment/MarginContainer/VBoxContainer" unique_id=1797344688]
+layout_mode = 2
+size_flags_vertical = 3
+text = "---"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CurrentEquipment/MarginContainer/VBoxContainer" unique_id=1814180016]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 2.0
+
+[node name="Thumbnail" type="TextureRect" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=584993350]
+layout_mode = 2
+
+[node name="AmmoCount" type="RichTextLabel" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=81924629]
+layout_mode = 2
+
+[node name="Inventory" type="PanelContainer" parent="." unique_id=906308565]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -227.0
+offset_top = -157.0
+offset_right = 227.0
+offset_bottom = 157.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Inventory" unique_id=931613267]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Inventory/MarginContainer" unique_id=169725984]
+layout_mode = 2
+
+[node name="PlayerPortrait" type="TextureRect" parent="Inventory/MarginContainer/HBoxContainer" unique_id=141963048]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="GridContainer" type="GridContainer" parent="Inventory/MarginContainer/HBoxContainer" unique_id=638688713]
+layout_mode = 2
+size_flags_horizontal = 3
