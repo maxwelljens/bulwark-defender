@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://pskaey5bbn5a"]
+
+[ext_resource type="PackedScene" uid="uid://2g6712ijk74j" path="res://models/character-soldier.glb" id="1_hwc0q"]
+[ext_resource type="Script" uid="uid://b8t4edqmbdq3t" path="res://entities/player/player_model.gd" id="2_pmodel"]
+[ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="3_outline"]
+
+[node name="PlayerModel" unique_id=794062464 node_paths=PackedStringArray("anim") instance=ExtResource("1_hwc0q")]
+script = ExtResource("2_pmodel")
+anim = NodePath("AnimationPlayer")
+
+[node name="OccludedOutline" type="Node" parent="." index="2" unique_id=2074520022 node_paths=PackedStringArray("target")]
+script = ExtResource("3_outline")
+target = NodePath("..")

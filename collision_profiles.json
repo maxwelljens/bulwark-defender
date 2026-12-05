@@ -1,0 +1,27 @@
+{
+  "default": { "profile": "convex", "collision_layer": 1, "collision_mask": 1 },
+  "rules": [
+    {
+      "comment": "Actors, weapons and VFX: no static collision",
+      "match": ["character-*", "bullet-*", "weapon-*", "blaster-*", "scope*", "silencer*", "clip*", "grenade*", "smoke"],
+      "profile": "none"
+    },
+    {
+      "comment": "Vehicles (layer 2: vehicle)",
+      "match": ["train-*", "kart-*", "truck*", "ambulance", "firetruck", "garbage-truck", "police", "taxi", "tractor*", "van", "suv*", "sedan*", "race*", "delivery*"],
+      "profile": "convex",
+      "collision_layer": 2,
+      "collision_mask": 3
+    },
+    {
+      "comment": "Box-like architecture: single AABB box",
+      "match": ["wall", "wall-half", "wallHalf", "wall-low", "border", "border-high", "floor", "floorFull", "floor-half", "floorHalf", "floor-quarter", "roof-flat-center", "roof-flat-square", "roof-flat-side", "roof-flat-patch", "roof-flat-patch-large", "plating", "plating-wide", "plating-detailed", "plating-detailed-wide", "railroad-straight", "railroad-rail-straight", "track", "track-single", "track-detailed", "track-single-detailed", "spline-track", "spline-segment"],
+      "profile": "box"
+    },
+    {
+      "comment": "Concave/complex architecture: trimesh (corners, ramps, stairs, openings)",
+      "match": ["wall*", "border*", "floor*", "roof*", "stairs*", "column*", "gutter*", "door*", "doorway*", "barricade*", "railroad*", "spline*", "track*"],
+      "profile": "trimesh"
+    }
+  ]
+}

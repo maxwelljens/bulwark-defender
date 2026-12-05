@@ -1,0 +1,83 @@
+[gd_scene format=3 uid="uid://dg2cn7xvrqy2e"]
+
+[ext_resource type="PackedScene" uid="uid://cqmusl0np6mmd" path="res://models/wall-corner.glb" id="1_w7r7j"]
+[ext_resource type="PackedScene" uid="uid://bh2w6ds8qshu0" path="res://models/wall-corner-column.glb" id="2_o6mel"]
+[ext_resource type="PackedScene" uid="uid://dlgclvbkcpnta" path="res://models/wall-corner-column-bottom.glb" id="3_e7anx"]
+[ext_resource type="PackedScene" uid="uid://cf0yo33cdpqrv" path="res://models/wall-window-square-detailed.glb" id="4_ur00s"]
+[ext_resource type="Material" path="res://addons/csg_blockout/res/materials/mat_grid_light.tres" id="5_ly3hx"]
+[ext_resource type="PackedScene" uid="uid://dxceklvb5rjat" path="res://models/taxi.glb" id="7_wndkh"]
+[ext_resource type="PackedScene" uid="uid://wt30axtya4ut" path="res://models/wall.glb" id="9_axl34"]
+[ext_resource type="PackedScene" uid="uid://cqk1x0t7piolj" path="res://models/blaster-a.glb" id="9_ly3hx"]
+[ext_resource type="PackedScene" uid="uid://fh1soxge8psm" path="res://entities/player/player.tscn" id="10_4n8tn"]
+
+[sub_resource type="Environment" id="Environment_wgohc"]
+tonemap_mode = 4
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.2
+adjustment_enabled = true
+adjustment_saturation = 1.2
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_wndkh"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 18.0
+dof_blur_far_transition = 10.0
+
+[node name="TestLevel" type="Node3D" unique_id=1597631472]
+
+[node name="Geometry" type="Node3D" parent="." unique_id=693543229]
+
+[node name="wall-corner2" parent="Geometry" unique_id=520817349 instance=ExtResource("1_w7r7j")]
+transform = Transform3D(1.937151e-07, 0, -1.0000004, 0, 1, 0, 1.0000004, 0, 1.937151e-07, -4, 0, 0)
+
+[node name="wall-corner2 (1)" parent="Geometry" unique_id=1421433628 instance=ExtResource("1_w7r7j")]
+transform = Transform3D(1.7881393e-07, 0, 1.0000024, 0, 1, 0, -1.0000024, 0, 1.7881393e-07, 0, 0, -2)
+
+[node name="wall-corner-column2" parent="Geometry" unique_id=1363298869 instance=ExtResource("2_o6mel")]
+transform = Transform3D(-4.4703484e-07, 0, 1.0000011, 0, 1, 0, -1.0000011, 0, -4.4703484e-07, 0, 0, -4)
+
+[node name="wall-corner-column2 (1)" parent="Geometry" unique_id=394683692 instance=ExtResource("2_o6mel")]
+transform = Transform3D(-1.0000015, 0, -3.2782555e-07, 0, 1, 0, 3.2782555e-07, 0, -1.0000015, -4, 0, -4)
+
+[node name="wall-corner-column-bottom2" parent="Geometry" unique_id=1922407808 instance=ExtResource("3_e7anx")]
+
+[node name="wall-window-square-detailed2" parent="Geometry" unique_id=846984805 instance=ExtResource("4_ur00s")]
+transform = Transform3D(-3.054738e-07, 0, -1.0000019, 0, 1, 0, 1.0000019, 0, -3.054738e-07, -2, 0, 1)
+
+[node name="Block" type="CSGBox3D" parent="Geometry" unique_id=1362019206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.5, -2)
+use_collision = true
+size = Vector3(20, 1, 20)
+material = ExtResource("5_ly3hx")
+
+[node name="wall2" parent="Geometry" unique_id=1864280125 instance=ExtResource("9_axl34")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -6)
+metadata/asset_placer_res_id = "uid://wt30axtya4ut"
+
+[node name="wall2 (1)" parent="Geometry" unique_id=1864857639 instance=ExtResource("9_axl34")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 4.7683716e-07, -6)
+metadata/asset_placer_res_id = "uid://wt30axtya4ut"
+
+[node name="taxi" parent="Geometry" unique_id=754041678 instance=ExtResource("7_wndkh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -1)
+metadata/asset_placer_res_id = "uid://dxceklvb5rjat"
+
+[node name="Player" parent="." unique_id=1367222283 instance=ExtResource("10_4n8tn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 2)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=937812658]
+transform = Transform3D(-0.50000006, -0.6123724, 0.6123724, 0, 0.7071068, 0.7071068, -0.8660255, 0.35355347, -0.35355347, -4.5, 6, -2.5)
+light_energy = 2.0
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.01
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=581588026]
+environment = SubResource("Environment_wgohc")
+camera_attributes = SubResource("CameraAttributesPractical_wndkh")
+
+[node name="LootSpawner" type="Node3D" parent="." unique_id=11132265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -2)
+
+[node name="blaster-a2" parent="." unique_id=196637640 instance=ExtResource("9_ly3hx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.3, -2)
