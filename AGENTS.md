@@ -42,8 +42,8 @@ focused game.
 - **Physics:** Jolt Physics.
 - **Main test scene:** `levels/test_level.tscn`.
 - The project currently has a working player controller, animated model,
-  orthographic aerial camera, generated asset collision, and occluded-entity
-  outlines.
+  orthographic aerial camera, generated asset collision, occluded-entity
+  outlines, and terrain-aware player footsteps.
 - The asset pipeline was applied to **455 GLB assets** during initial setup.
   Revalidate after relevant changes rather than treating that count as a test.
 
@@ -56,9 +56,11 @@ focused game.
 | `entities/player/player_controller.gd` | Movement, mouse aim, and locomotion clip selection |
 | `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, and model facing |
 | `entities/player/player_model.tscn` | Imported soldier wrapper and occluded-outline component |
+| `entities/player/player_footsteps.gd` | Footstep cadence and terrain-aware surface audio |
 | `scripts/occluded_outline.gd` | Reusable occluded-only outline component |
 | `shaders/outline.gdshader` | Stencil/depth-tested inverted-hull outline |
 | `shaders/outline.tres` | Default outline material, color, and size |
+| `audio/footsteps/` | Footstep sample pools per surface |
 | `models/` | Imported GLB assets and their `.import` settings |
 | `levels/test_level.tscn` | Current integration/test level |
 | `collision_profiles.json` | Ordered asset-to-collision profile rules |
@@ -139,6 +141,36 @@ Headless scripts do not reliably discover a new global class without that scan.
   before changing this; layer/mask mismatches previously made vehicles
   non-colliding.
 
+## Footsteps and terrain metadata
+
+The player's `Footsteps` node uses `entities/player/player_footsteps.gd` and
+extends `AudioStreamPlayer`. It is **non-positional**: sound does not attenuate
+with camera distance or fall off behind walls.
+
+- `audio/footsteps/` holds `AudioStreamRandomizer` pools for `default`, `grass`,
+  `tile`, `water`, and `wood`.
+- Step cadence follows actual horizontal travel, with separate walk and sprint
+  strides. It is not driven by animation events.
+- The surface is resolved only when a step is due: a downward floor query finds
+  the collider, then reads its `footstep_surface` metadata.
+- Set `footstep_surface` to one of those five pool names on the floor collider
+  **or any parent of it**. Walking the parents matters for imported instance
+  roots, where the query hits the generated child `StaticBody3D` but the
+  authored metadata sits on the root.
+- A missing or unknown surface falls back to `default`.
+- `levels/test_level.tscn` tags `Geometry/Block` as `tile`.
+- Collision generation is unaffected: no new profiles, generated nodes, or
+  physics layers are required.
+
+```text
+# On a floor node, in the editor or in text:
+metadata/footstep_surface = "grass"
+```
+
+```gdscript
+floor_node.set_meta(&"footstep_surface", &"grass")
+```
+
 ## Collision generation
 
 Collision uses an **import-time `EditorScenePostImport` pipeline**, not ad hoc
@@ -204,6 +236,7 @@ scripts so a failed probe cannot hang indefinitely.
 # Parse-check current project scripts.
 godot --headless --path . --check-only --script res://entities/player/player_controller.gd
 godot --headless --path . --check-only --script res://entities/player/player_model.gd
+godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
 
 # Validate generated collision; exits nonzero on failures.

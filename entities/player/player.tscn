@@ -16,8 +16,11 @@ script = ExtResource("2_ctrl")
 model = NodePath("PlayerModel")
 camera = NodePath("Camera3D")
 
-[node name="Footsteps" type="AudioStreamPlayer" parent="." unique_id=472246624]
+[node name="PlayerFootsteps" type="AudioStreamPlayer" parent="." unique_id=472246624 node_paths=PackedStringArray("body")]
+volume_db = -8.0
+max_polyphony = 2
 script = ExtResource("2_bls4j")
+body = NodePath("..")
 
 [node name="AudioListener3D" type="AudioListener3D" parent="." unique_id=697514419]
 doppler_tracking = 2

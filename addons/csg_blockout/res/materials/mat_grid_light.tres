@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bpe677kd5pfce"]
 
-[ext_resource type="Shader" path="res://addons/csg_blockout/res/shaders/grid_triplanar.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://jdwaj1xx5ly8" path="res://addons/csg_blockout/res/shaders/grid_triplanar.gdshader" id="1_shader"]
 
 [resource]
 render_priority = 0

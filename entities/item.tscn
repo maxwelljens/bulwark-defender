@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://b07elmckdodl5"]
+
+[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="1_itrh2"]
+
+[node name="Item" type="Node3D" unique_id=704042811]
+
+[node name="blaster-d" parent="." unique_id=1875564396 instance=ExtResource("1_itrh2")]

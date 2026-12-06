@@ -2,6 +2,18 @@
 
 [ext_resource type="Theme" uid="uid://dnqw4hntkc13m" path="res://ui/hud_theme.tres" id="1_rbyyf"]
 
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_276te"]
+size = Vector2(128, 64)
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_546lt"]
+size = Vector2(128, 64)
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_fmu24"]
+size = Vector2(64, 64)
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_rbyyf"]
+size = Vector2(48, 48)
+
 [node name="HUD" type="Control" unique_id=647397456]
 layout_mode = 3
 anchors_preset = 15
@@ -44,8 +56,7 @@ layout_mode = 2
 [node name="AmmoCount" type="RichTextLabel" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=81924629]
 layout_mode = 2
 
-[node name="Inventory" type="PanelContainer" parent="." unique_id=906308565]
-visible = false
+[node name="InventoryWindow" type="PanelContainer" parent="." unique_id=906308565]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -59,16 +70,106 @@ offset_bottom = 157.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="Inventory" unique_id=931613267]
+[node name="MarginContainer" type="MarginContainer" parent="InventoryWindow" unique_id=931613267]
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="Inventory/MarginContainer" unique_id=169725984]
+[node name="VBoxContainer" type="VBoxContainer" parent="InventoryWindow/MarginContainer" unique_id=2039009989]
 layout_mode = 2
 
-[node name="PlayerPortrait" type="TextureRect" parent="Inventory/MarginContainer/HBoxContainer" unique_id=141963048]
+[node name="TopPortion" type="HBoxContainer" parent="InventoryWindow/MarginContainer/VBoxContainer" unique_id=169725984]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Gear" type="VBoxContainer" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion" unique_id=1140637551]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="GridContainer" type="GridContainer" parent="Inventory/MarginContainer/HBoxContainer" unique_id=638688713]
+[node name="PrimaryWeapon" type="HBoxContainer" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear" unique_id=1192134536]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon" unique_id=1540908815]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+texture = SubResource("PlaceholderTexture2D_276te")
+stretch_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon" unique_id=558420894]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="Name" type="RichTextLabel" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon/VBoxContainer" unique_id=746209882]
+layout_mode = 2
+text = "XM-90"
+fit_content = true
+
+[node name="AmmoType" type="RichTextLabel" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon/VBoxContainer" unique_id=508613147]
+layout_mode = 2
+text = "6.5mm"
+fit_content = true
+
+[node name="SecondaryWeapon" type="HBoxContainer" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear" unique_id=846677262]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon" unique_id=1062839188]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+texture = SubResource("PlaceholderTexture2D_546lt")
+stretch_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon" unique_id=715925089]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="RichTextLabel" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon/VBoxContainer" unique_id=439851274]
+layout_mode = 2
+text = "XM-90"
+fit_content = true
+
+[node name="AmmoType" type="RichTextLabel" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon/VBoxContainer" unique_id=1324156079]
+layout_mode = 2
+text = "6.5mm"
+fit_content = true
+
+[node name="Armour" type="GridContainer" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear" unique_id=914745005]
+layout_mode = 2
+size_flags_vertical = 3
+columns = 3
+
+[node name="Vest" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/Armour" unique_id=1109109419]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+texture = SubResource("PlaceholderTexture2D_fmu24")
+stretch_mode = 2
+
+[node name="Helmet" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/Armour" unique_id=261464857]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+texture = SubResource("PlaceholderTexture2D_fmu24")
+stretch_mode = 2
+
+[node name="InventoryGrid" type="GridContainer" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion" unique_id=638688713]
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 4
+
+[node name="Item" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/InventoryGrid" unique_id=1363530988]
+layout_mode = 2
+texture = SubResource("PlaceholderTexture2D_rbyyf")
+stretch_mode = 2
+
+[node name="HSeparator" type="HSeparator" parent="InventoryWindow/MarginContainer/VBoxContainer" unique_id=833355871]
+layout_mode = 2
+
+[node name="BottomPortion" type="HBoxContainer" parent="InventoryWindow/MarginContainer/VBoxContainer" unique_id=1717981283]
+layout_mode = 2
+
+[node name="Encumberance" type="Label" parent="InventoryWindow/MarginContainer/VBoxContainer/BottomPortion" unique_id=1183333981]
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+text = "--/-- kg"
+
+[node name="EncumberanceMeter" type="ProgressBar" parent="InventoryWindow/MarginContainer/VBoxContainer/BottomPortion" unique_id=215362614]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+show_percentage = false

@@ -1,3 +1,4 @@
+@icon("res://addons/at-icons/node/boolean_intersect.svg")
 extends Node
 ## Renders an inverted-hull outline only where the target's meshes are occluded.
 ##
