@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://dic36156i55hk"]
 
 [ext_resource type="Theme" uid="uid://dnqw4hntkc13m" path="res://ui/hud_theme.tres" id="1_rbyyf"]
+[ext_resource type="Script" uid="uid://ulf8rb4c7jcs" path="res://ui/hud.gd" id="2_hud"]
+[ext_resource type="Script" uid="uid://c24hx08kaqqh" path="res://ui/inventory_window.gd" id="3_inv"]
+[ext_resource type="PackedScene" uid="uid://dtp13alivpgvm" path="res://ui/loot_description.tscn" id="4_loot"]
+[ext_resource type="Texture2D" uid="uid://rog66f7e8g3o" path="res://ui/img/crosshair.png" id="5_cross"]
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_276te"]
 size = Vector2(128, 64)
@@ -14,7 +18,7 @@ size = Vector2(64, 64)
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_rbyyf"]
 size = Vector2(48, 48)
 
-[node name="HUD" type="Control" unique_id=647397456]
+[node name="HUD" type="Control" unique_id=647397456 node_paths=PackedStringArray("current_equipment_name", "current_equipment_icon", "current_equipment_ammo", "inventory_window", "loot_description", "crosshair")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,6 +26,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("1_rbyyf")
+script = ExtResource("2_hud")
+current_equipment_name = NodePath("CurrentEquipment/MarginContainer/VBoxContainer/Name")
+current_equipment_icon = NodePath("CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer/Thumbnail")
+current_equipment_ammo = NodePath("CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer/AmmoCount")
+inventory_window = NodePath("InventoryWindow")
+loot_description = NodePath("LootDescription")
+crosshair = NodePath("Crosshair")
 
 [node name="CurrentEquipment" type="PanelContainer" parent="." unique_id=895831071]
 layout_mode = 1
@@ -29,8 +40,8 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 15.0
-offset_top = -121.0
-offset_right = 285.0
+offset_top = -146.0
+offset_right = 188.0
 offset_bottom = -15.0
 grow_vertical = 0
 
@@ -52,11 +63,14 @@ size_flags_stretch_ratio = 2.0
 
 [node name="Thumbnail" type="TextureRect" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=584993350]
 layout_mode = 2
+size_flags_horizontal = 3
+stretch_mode = 2
 
 [node name="AmmoCount" type="RichTextLabel" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=81924629]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="InventoryWindow" type="PanelContainer" parent="." unique_id=906308565]
+[node name="InventoryWindow" type="PanelContainer" parent="." unique_id=906308565 node_paths=PackedStringArray("grid", "item_template", "primary_row", "primary_icon", "primary_name", "primary_type", "secondary_row", "secondary_icon", "secondary_name", "secondary_type", "vest_icon", "backpack_icon", "weight_label", "weight_meter")]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -69,6 +83,21 @@ offset_right = 227.0
 offset_bottom = 157.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("3_inv")
+grid = NodePath("MarginContainer/VBoxContainer/TopPortion/InventoryGrid")
+item_template = NodePath("MarginContainer/VBoxContainer/TopPortion/InventoryGrid/Item")
+primary_row = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon")
+primary_icon = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon/Icon")
+primary_name = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon/VBoxContainer/Name")
+primary_type = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/PrimaryWeapon/VBoxContainer/AmmoType")
+secondary_row = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon")
+secondary_icon = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon/Icon")
+secondary_name = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon/VBoxContainer/Name")
+secondary_type = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/SecondaryWeapon/VBoxContainer/AmmoType")
+vest_icon = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/Armour/Vest")
+backpack_icon = NodePath("MarginContainer/VBoxContainer/TopPortion/Gear/Armour/Backpack")
+weight_label = NodePath("MarginContainer/VBoxContainer/BottomPortion/Encumberance")
+weight_meter = NodePath("MarginContainer/VBoxContainer/BottomPortion/EncumberanceMeter")
 
 [node name="MarginContainer" type="MarginContainer" parent="InventoryWindow" unique_id=931613267]
 layout_mode = 2
@@ -141,7 +170,7 @@ layout_mode = 2
 texture = SubResource("PlaceholderTexture2D_fmu24")
 stretch_mode = 2
 
-[node name="Helmet" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/Armour" unique_id=261464857]
+[node name="Backpack" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/Gear/Armour" unique_id=261464857]
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
 texture = SubResource("PlaceholderTexture2D_fmu24")
@@ -153,9 +182,10 @@ size_flags_horizontal = 3
 columns = 4
 
 [node name="Item" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/InventoryGrid" unique_id=1363530988]
+custom_maximum_size = Vector2(48, 48)
 layout_mode = 2
 texture = SubResource("PlaceholderTexture2D_rbyyf")
-stretch_mode = 2
+stretch_mode = 5
 
 [node name="HSeparator" type="HSeparator" parent="InventoryWindow/MarginContainer/VBoxContainer" unique_id=833355871]
 layout_mode = 2
@@ -173,3 +203,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 1
 show_percentage = false
+
+[node name="LootDescription" parent="." unique_id=1194988684 instance=ExtResource("4_loot")]
+custom_maximum_size = Vector2(350, -1)
+layout_mode = 0
+offset_right = 350.0
+offset_bottom = 150.0
+
+[node name="Crosshair" type="TextureRect" parent="." unique_id=1765440763]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("5_cross")
+expand_mode = 2

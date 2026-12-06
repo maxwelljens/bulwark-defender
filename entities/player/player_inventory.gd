@@ -1,0 +1,297 @@
+@icon("res://addons/at-icons/node3d/backpack.svg")
+class_name PlayerInventory
+extends Node
+## Retains carried Item nodes as children and tracks a compact grid,
+## equipment slots and the active weapon.
+##
+## Items are never duplicated or freed here: pickup reparents the existing
+## node so ammo and other state survive, and drop hands it back to the world.
+
+signal changed
+
+const WEIGHT_EPSILON := 0.001
+
+@export_category("Capacity")
+## Number of compact grid tiles (4x4 first-pass default).
+@export var grid_capacity: int = 16
+## Maximum carried weight in kilograms, grid plus equipment.
+@export var max_weight: float = 25.0
+
+@export_group("Nodes")
+## Player body, used for the world-drop fallback direction and parent.
+@export var body: CharacterBody3D
+## Origin the player drops items in front of.
+@export var drop_origin: Node3D
+
+var _grid: Array[Item] = []
+var _primary: Item
+var _secondary: Item
+var _vest: Item
+var _backpack: Item
+var _active_slot: int = ItemData.EquipmentSlot.NONE
+
+
+func contains(item: Item) -> bool:
+	return _grid.has(item) or _equipped_slot_of(item) != ItemData.EquipmentSlot.NONE
+
+
+func get_stored_items() -> Array[Item]:
+	var items: Array[Item] = []
+	items.assign(_grid)
+	return items
+
+
+func get_equipped(slot: ItemData.EquipmentSlot) -> Item:
+	return _get_equipped(int(slot))
+
+
+func get_active_weapon() -> Item:
+	if not _is_weapon_slot(_active_slot):
+		return null
+	return _get_equipped(_active_slot)
+
+
+func get_active_weapon_data() -> WeaponData:
+	var weapon := get_active_weapon()
+	if weapon == null:
+		return null
+	return weapon.data as WeaponData
+
+
+func get_total_weight() -> float:
+	var total := _weight_of(_primary) + _weight_of(_secondary)
+	total += _weight_of(_vest) + _weight_of(_backpack)
+	for item in _grid:
+		total += _weight_of(item)
+	return total
+
+
+func can_pickup(item: Item) -> bool:
+	if item == null or contains(item):
+		return false
+	if get_total_weight() + _weight_of(item) > max_weight + WEIGHT_EPSILON:
+		return false
+	return _grid.size() < grid_capacity or _free_weapon_slot(item) != ItemData.EquipmentSlot.NONE
+
+
+func pickup(item: Item) -> bool:
+	if not can_pickup(item):
+		return false
+
+	if item.get_parent() != null:
+		item.reparent(self)
+	else:
+		add_child(item)
+	item.set_carried(true)
+	if not item.changed.is_connected(changed.emit):
+		item.changed.connect(changed.emit)
+
+	var slot := _free_weapon_slot(item)
+	if slot != ItemData.EquipmentSlot.NONE:
+		_set_equipped(slot, item)
+		if _active_slot == ItemData.EquipmentSlot.NONE:
+			_active_slot = slot
+	else:
+		_grid.append(item)
+
+	changed.emit()
+	return true
+
+
+func set_active_slot(slot: ItemData.EquipmentSlot) -> bool:
+	if not _is_weapon_slot(int(slot)) or _get_equipped(int(slot)) == null:
+		return false
+	if _active_slot == slot:
+		return true
+	_active_slot = int(slot)
+	changed.emit()
+	return true
+
+
+func can_move_item(item: Item, target: Dictionary) -> bool:
+	if item == null or not contains(item):
+		return false
+
+	match target.get("kind"):
+		"grid":
+			var index: Variant = target.get("index")
+			if not (index is int):
+				return false
+			if _grid.has(item):
+				return true
+			return _grid.size() < grid_capacity
+		"equipment":
+			var slot := int(target.get("slot", -1))
+			if not _is_equipment_slot(slot):
+				return false
+			if item.data == null or int(item.data.equipment_slot) != slot:
+				return false
+			return true
+	return false
+
+
+func move_item(item: Item, target: Dictionary) -> bool:
+	if not can_move_item(item, target):
+		return false
+
+	var did_change := false
+	match target.get("kind"):
+		"grid":
+			did_change = _move_to_grid(item, int(target.get("index", 0)))
+		"equipment":
+			did_change = _move_to_equipment(item, int(target.get("slot", 0)))
+
+	if did_change:
+		changed.emit()
+	return true
+
+
+func drop_item(item: Item) -> bool:
+	if item == null or not contains(item):
+		return false
+
+	var index := _grid.find(item)
+	if index >= 0:
+		_grid.remove_at(index)
+	else:
+		_set_equipped(_equipped_slot_of(item), null)
+		_ensure_active_weapon()
+
+	if item.changed.is_connected(changed.emit):
+		item.changed.disconnect(changed.emit)
+	_release_to_world(item)
+	changed.emit()
+	return true
+
+
+func _move_to_grid(item: Item, index: int) -> bool:
+	var source_slot := _equipped_slot_of(item)
+	if source_slot == ItemData.EquipmentSlot.NONE:
+		var from := _grid.find(item)
+		if from < 0:
+			return false
+		var to := clampi(index, 0, _grid.size() - 1)
+		if from == to:
+			return false
+		_grid.remove_at(from)
+		_grid.insert(clampi(index, 0, _grid.size()), item)
+		return true
+
+	_set_equipped(source_slot, null)
+	_grid.insert(clampi(index, 0, _grid.size()), item)
+	_ensure_active_weapon()
+	return true
+
+
+func _move_to_equipment(item: Item, slot: int) -> bool:
+	var source_slot := _equipped_slot_of(item)
+	if source_slot == slot:
+		return false
+
+	var from := _grid.find(item)
+	if from >= 0:
+		var displaced := _get_equipped(slot)
+		_grid.remove_at(from)
+		if displaced != null:
+			_grid.insert(mini(from, _grid.size()), displaced)
+		_set_equipped(slot, item)
+	else:
+		_set_equipped(source_slot, null)
+		_set_equipped(slot, item)
+
+	if _is_weapon_slot(slot):
+		_active_slot = slot
+	_ensure_active_weapon()
+	return true
+
+
+func _release_to_world(item: Item) -> void:
+	var tree := get_tree()
+	var parent: Node = tree.current_scene if tree != null else null
+	if parent == null and body != null:
+		parent = body.get_parent()
+	if parent == null:
+		parent = get_parent()
+
+	var origin := Transform3D.IDENTITY
+	if drop_origin != null:
+		origin = drop_origin.global_transform
+	elif body != null:
+		origin = body.global_transform
+
+	item.reparent(parent)
+	item.global_position = origin.origin - origin.basis.z * 0.75 + Vector3.UP * 0.5
+	item.set_carried(false)
+
+
+func _get_equipped(slot: int) -> Item:
+	match slot:
+		ItemData.EquipmentSlot.PRIMARY:
+			return _primary
+		ItemData.EquipmentSlot.SECONDARY:
+			return _secondary
+		ItemData.EquipmentSlot.VEST:
+			return _vest
+		ItemData.EquipmentSlot.BACKPACK:
+			return _backpack
+	return null
+
+
+func _set_equipped(slot: int, item: Item) -> void:
+	match slot:
+		ItemData.EquipmentSlot.PRIMARY:
+			_primary = item
+		ItemData.EquipmentSlot.SECONDARY:
+			_secondary = item
+		ItemData.EquipmentSlot.VEST:
+			_vest = item
+		ItemData.EquipmentSlot.BACKPACK:
+			_backpack = item
+
+
+func _equipped_slot_of(item: Item) -> int:
+	if item == null:
+		return ItemData.EquipmentSlot.NONE
+	if _primary == item:
+		return ItemData.EquipmentSlot.PRIMARY
+	if _secondary == item:
+		return ItemData.EquipmentSlot.SECONDARY
+	if _vest == item:
+		return ItemData.EquipmentSlot.VEST
+	if _backpack == item:
+		return ItemData.EquipmentSlot.BACKPACK
+	return ItemData.EquipmentSlot.NONE
+
+
+func _free_weapon_slot(item: Item) -> int:
+	if item == null or item.data == null:
+		return ItemData.EquipmentSlot.NONE
+	var slot := int(item.data.equipment_slot)
+	if not _is_weapon_slot(slot) or _get_equipped(slot) != null:
+		return ItemData.EquipmentSlot.NONE
+	return slot
+
+
+func _ensure_active_weapon() -> void:
+	if get_active_weapon() != null:
+		return
+	if _primary != null:
+		_active_slot = ItemData.EquipmentSlot.PRIMARY
+	elif _secondary != null:
+		_active_slot = ItemData.EquipmentSlot.SECONDARY
+	else:
+		_active_slot = ItemData.EquipmentSlot.NONE
+
+
+func _is_weapon_slot(slot: int) -> bool:
+	return slot == ItemData.EquipmentSlot.PRIMARY or slot == ItemData.EquipmentSlot.SECONDARY
+
+
+func _is_equipment_slot(slot: int) -> bool:
+	return _is_weapon_slot(slot) or slot == ItemData.EquipmentSlot.VEST or slot == ItemData.EquipmentSlot.BACKPACK
+
+
+func _weight_of(item: Item) -> float:
+	if item == null or item.data == null:
+		return 0.0
+	return item.data.weight

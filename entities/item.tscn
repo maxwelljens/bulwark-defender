@@ -1,7 +1,28 @@
 [gd_scene format=3 uid="uid://b07elmckdodl5"]
 
-[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="1_itrh2"]
+[ext_resource type="Script" uid="uid://dpbybg4g7rmv5" path="res://entities/item.gd" id="1_item"]
+[ext_resource type="Resource" uid="uid://c6pk58jbsnfn" path="res://data/items/xm_90.tres" id="2_xm90"]
+[ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="3_outline"]
+[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="4_model"]
 
-[node name="Item" type="Node3D" unique_id=704042811]
+[sub_resource type="BoxShape3D" id="BoxShape3D_item"]
+size = Vector3(0.17, 0.34, 0.91)
 
-[node name="blaster-d" parent="." unique_id=1875564396 instance=ExtResource("1_itrh2")]
+[node name="Item" type="RigidBody3D" unique_id=704042811 node_paths=PackedStringArray("model_root") groups=["items"]]
+editor_description = "A world loot object."
+collision_layer = 8
+script = ExtResource("1_item")
+data = ExtResource("2_xm90")
+model_root = NodePath("Model")
+
+[node name="Model" type="Node3D" parent="." unique_id=1875564396]
+
+[node name="blaster-d" parent="Model" unique_id=877165305 instance=ExtResource("4_model")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1815290644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, 0)
+shape = SubResource("BoxShape3D_item")
+
+[node name="OccludedOutline" type="Node" parent="." unique_id=618668332 node_paths=PackedStringArray("target")]
+script = ExtResource("3_outline")
+target = NodePath("../Model")

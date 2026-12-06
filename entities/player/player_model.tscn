@@ -4,10 +4,20 @@
 [ext_resource type="Script" uid="uid://b8t4edqmbdq3t" path="res://entities/player/player_model.gd" id="2_pmodel"]
 [ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="3_outline"]
 
-[node name="PlayerModel" unique_id=794062464 node_paths=PackedStringArray("anim") instance=ExtResource("1_hwc0q")]
+[node name="PlayerModel" unique_id=794062464 node_paths=PackedStringArray("anim", "skeleton", "weapon_socket") instance=ExtResource("1_hwc0q")]
 script = ExtResource("2_pmodel")
 anim = NodePath("AnimationPlayer")
+skeleton = NodePath("character-soldier/Skeleton3D")
+weapon_socket = NodePath("WeaponAttachment/WeaponSocket")
 
 [node name="OccludedOutline" type="Node" parent="." index="2" unique_id=2074520022 node_paths=PackedStringArray("target")]
 script = ExtResource("3_outline")
 target = NodePath("..")
+
+[node name="WeaponAttachment" type="BoneAttachment3D" parent="." index="3"]
+use_external_skeleton = true
+external_skeleton = NodePath("../character-soldier/Skeleton3D")
+bone_name = &"arm-right"
+
+[node name="WeaponSocket" type="Node3D" parent="WeaponAttachment" index="0"]
+transform = Transform3D(-0.5, 0, 0.8660254, 0, 1, 0, -0.8660254, 0, -0.5, -0.27, 0, 0.0444)

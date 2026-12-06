@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://c6pk58jbsnfn"]
+
+[ext_resource type="Script" uid="uid://dfnbjus5almdh" path="res://entities/weapon_data.gd" id="1_wdata"]
+[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="2_model"]
+[ext_resource type="Texture2D" uid="uid://bstucfj2rlbfr" path="res://ui/img/items/xm_90.png" id="3_icon"]
+
+[resource]
+script = ExtResource("1_wdata")
+caliber = "6.5mm"
+magazine_size = 25
+attachment_position = Vector3(0, 0.12, -0.18)
+display_name = "XM-90"
+description = "Long rifle designed for lethality at range"
+weight = 4.0
+icon = ExtResource("3_icon")
+model_scene = ExtResource("2_model")
+equipment_slot = 1

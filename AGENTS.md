@@ -43,7 +43,8 @@ focused game.
 - **Main test scene:** `levels/test_level.tscn`.
 - The project currently has a working player controller, animated model,
   orthographic aerial camera, generated asset collision, occluded-entity
-  outlines, and terrain-aware player footsteps.
+  outlines, terrain-aware player footsteps, and a first-pass loot, inventory,
+  and HUD flow.
 - The asset pipeline was applied to **455 GLB assets** during initial setup.
   Revalidate after relevant changes rather than treating that count as a test.
 
@@ -52,11 +53,20 @@ focused game.
 | Path | Purpose |
 | --- | --- |
 | `project.godot` | Renderer, Jolt, input actions, plugin enablement, physics layer names |
-| `entities/player/player.tscn` | Player body, collision, camera, and model instance |
+| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, and interaction nodes |
 | `entities/player/player_controller.gd` | Movement, mouse aim, and locomotion clip selection |
-| `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, and model facing |
-| `entities/player/player_model.tscn` | Imported soldier wrapper and occluded-outline component |
+| `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, facing, and weapon mounting |
+| `entities/player/player_model.tscn` | Imported soldier wrapper, occluded-outline component, and right-arm weapon socket |
 | `entities/player/player_footsteps.gd` | Footstep cadence and terrain-aware surface audio |
+| `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, and retained-item pickup/drop/move |
+| `entities/player/player_interaction.gd` | Hover raycast, pickup input, and active weapon synchronization |
+| `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` and retains magazine state |
+| `entities/item_data.gd` / `entities/weapon_data.gd` | Data-driven item and firearm definitions |
+| `entities/items/` | Item definition resources, currently `xm_90.tres` |
+| `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, and crosshair |
+| `ui/inventory_window.gd` | Inventory grid, equipment rows, and native drag/drop |
+| `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
+| `ui/img/items/` | Item icon textures, currently `xm_90.png` |
 | `scripts/occluded_outline.gd` | Reusable occluded-only outline component |
 | `shaders/outline.gdshader` | Stencil/depth-tested inverted-hull outline |
 | `shaders/outline.tres` | Default outline material, color, and size |
@@ -136,10 +146,54 @@ Headless scripts do not reliably discover a new global class without that scan.
   facing and baked 180° yaw. Recheck this if replacing the character asset.
 - The controller chooses idle/walk/sprint; `PlayerModel` owns the
   `AnimationPlayer`, looping, crossfades, playback speed, and smooth facing.
-- The Player currently uses `collision_layer = 3` and `collision_mask = 3` so
-  movement detects both world geometry and vehicles. Check the actual scene
-  before changing this; layer/mask mismatches previously made vehicles
-  non-colliding.
+- The Player uses `collision_layer = 4` (numeric; physical layer 3, `player`)
+  and `collision_mask = 3` (layers 1 and 2) so movement detects world geometry
+  and vehicles. Check the actual scene before changing this; layer/mask
+  mismatches previously made vehicles non-colliding.
+
+## Items, inventory and HUD
+
+Loot is data-driven. `ItemData` (`Resource`) holds the display name,
+description, rarity, weight, icon, model scene, and equipment slot;
+`WeaponData` extends it with caliber, magazine size, and the attachment
+transform. Definitions live in `entities/items/` — currently `xm_90.tres`
+(XM-90, `blaster-d` model, Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
+
+- `Item` (`entities/item.tscn`) is a `RigidBody3D` in the `items` group. It
+  instantiates `ItemData.model_scene` under its `Model` node and owns runtime
+  state such as `rounds_in_magazine`.
+- Item nodes are retained, never copied or recreated. Pickup reparents the
+  existing `Item` into `PlayerInventory`; moving between grid and equipment only
+  changes tracking; drop returns the same node to the world. Magazine state
+  therefore survives pickup, storage, equipping, and dropping.
+- `PlayerInventory` starts with a **4x4 = 16 tile** compact grid and **25 kg**
+  capacity. One item occupies one tile: there is no multi-tile footprint and
+  no gear stat bonus.
+- **Tab** toggles the inventory without pausing. **E** picks up the hovered
+  item. A second **E** within 0.3 s picks up the nearest item within 2.5 m when
+  the sequence began with nothing hovered; a hovered item still takes priority.
+  **1** and **2** switch between primary and secondary weapons.
+- The inventory window uses Godot's native drag-and-drop. Dropping on a valid
+  grid tile or equipment slot moves the item. Releasing outside the window
+  drops it into the world; a rejected drop inside the panel keeps it.
+- The loot tooltip follows the cursor (damped and clamped to the viewport) and
+  shows icon, rarity, type, description, and weight for the hovered world or
+  inventory item. The camera's item-only hover ray can see through geometry,
+  but hover feedback and pickup both require a clear player-to-item ray against
+  world and vehicle obstacles. Occluded outlines remain visible independently;
+  blocked items show no tooltip or yellow crosshair. Double-tap chooses the
+  nearest reachable item. Range checks apply to both hover and pickup.
+- The crosshair follows the cursor. It turns yellow while an item is hovered
+  and becomes translucent when no weapon is active or its magazine is empty.
+
+Carried items are hidden, frozen, and set to `PROCESS_MODE_DISABLED` so they
+leave physics; dropping restores visibility, physics processing, and input
+picking.
+
+`PlayerModel` mounts the active weapon under a `BoneAttachment3D` bound to the
+`arm-right` bone (`WeaponAttachment/WeaponSocket`). While a weapon is shown, a
+fixed one-handed aim rotation is applied to that bone each frame; locomotion
+clips keep playing. There is no firing, reloading, or target-locking logic yet.
 
 ## Footsteps and terrain metadata
 
@@ -158,9 +212,10 @@ with camera distance or fall off behind walls.
   roots, where the query hits the generated child `StaticBody3D` but the
   authored metadata sits on the root.
 - A missing or unknown surface falls back to `default`.
-- `levels/test_level.tscn` tags `Geometry/Block` as `tile`.
-- Collision generation is unaffected: no new profiles, generated nodes, or
-  physics layers are required.
+- `levels/test_level.tscn` currently sets `metadata/footstep_surface =
+  "default"` on `Geometry/Block`; floors without metadata use the fallback.
+- Adding surface metadata needs no new collision profiles, generated nodes, or
+  physics layers.
 
 ```text
 # On a floor node, in the editor or in text:
@@ -196,10 +251,13 @@ Generated structure is normally a `CollisionBody` (`StaticBody3D`) with a
 `(_ignore)` are skipped. Generated nodes must have their `owner` set to the
 scene root or they disappear when the imported scene is saved.
 
-Physics layers currently in use:
+Physics layers currently in use (names match `project.godot`):
 
-- **1 — world:** ordinary architecture and props.
-- **2 — vehicle:** vehicles use convex collision, layer 2, mask 3.
+- **1 — `world`:** ordinary architecture and props.
+- **2 — `vehicle`:** vehicles use convex collision; numeric layer 2, mask 3.
+- **3 — `player`:** the Player uses numeric layer **4**, mask **3** (world and
+  vehicles).
+- **4 — `item`:** world Items use numeric layer **8**, mask **1** (world only).
 
 Changing `collision_profiles.json` does not update already-imported assets by
 itself; reimport the affected assets and rerun validation.
@@ -238,6 +296,16 @@ godot --headless --path . --check-only --script res://entities/player/player_con
 godot --headless --path . --check-only --script res://entities/player/player_model.gd
 godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
+
+# Parse-check item, inventory, and HUD scripts.
+godot --headless --path . --check-only --script res://entities/item_data.gd
+godot --headless --path . --check-only --script res://entities/weapon_data.gd
+godot --headless --path . --check-only --script res://entities/item.gd
+godot --headless --path . --check-only --script res://entities/player/player_inventory.gd
+godot --headless --path . --check-only --script res://entities/player/player_interaction.gd
+godot --headless --path . --check-only --script res://ui/hud.gd
+godot --headless --path . --check-only --script res://ui/inventory_window.gd
+godot --headless --path . --check-only --script res://ui/loot_description.gd
 
 # Validate generated collision; exits nonzero on failures.
 godot --headless --path . --script res://addons/collision_generator/validate.gd

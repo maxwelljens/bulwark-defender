@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://bfviqtbbpdtfn" path="res://entities/player/player_footsteps.gd" id="2_bls4j"]
 [ext_resource type="Script" uid="uid://i76x6nwbnrce" path="res://entities/player/player_controller.gd" id="2_ctrl"]
+[ext_resource type="Script" uid="uid://bmd704u88ehwn" path="res://entities/player/player_interaction.gd" id="2_int"]
+[ext_resource type="Script" uid="uid://cnheywefll3r5" path="res://entities/player/player_inventory.gd" id="2_inv"]
 [ext_resource type="PackedScene" uid="uid://pskaey5bbn5a" path="res://entities/player/player_model.tscn" id="2_sglur"]
 [ext_resource type="PackedScene" uid="uid://dic36156i55hk" path="res://ui/hud.tscn" id="3_sglur"]
 
@@ -10,7 +12,7 @@ radius = 0.2
 height = 0.8
 
 [node name="Player" type="CharacterBody3D" unique_id=1367222283 node_paths=PackedStringArray("model", "camera")]
-collision_layer = 3
+collision_layer = 4
 collision_mask = 3
 script = ExtResource("2_ctrl")
 model = NodePath("PlayerModel")
@@ -38,3 +40,18 @@ shape = SubResource("CapsuleShape3D_fmu24")
 [node name="PlayerModel" parent="." unique_id=794062464 instance=ExtResource("2_sglur")]
 
 [node name="HUD" parent="." unique_id=647397456 instance=ExtResource("3_sglur")]
+
+[node name="DropOrigin" type="Node3D" parent="." unique_id=1173004822]
+
+[node name="Inventory" type="Node" parent="." unique_id=1173004821 node_paths=PackedStringArray("body", "drop_origin")]
+script = ExtResource("2_inv")
+body = NodePath("..")
+drop_origin = NodePath("../DropOrigin")
+
+[node name="Interaction" type="Node" parent="." unique_id=1173004823 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud")]
+script = ExtResource("2_int")
+body = NodePath("..")
+camera = NodePath("../Camera3D")
+model = NodePath("../PlayerModel")
+inventory = NodePath("../Inventory")
+hud = NodePath("../HUD")

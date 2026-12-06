@@ -1,19 +1,21 @@
 [gd_scene format=3 uid="uid://dtp13alivpgvm"]
 
 [ext_resource type="Theme" uid="uid://dnqw4hntkc13m" path="res://ui/hud_theme.tres" id="1_dri5k"]
+[ext_resource type="Script" uid="uid://ct7cdtbjs22oi" path="res://ui/loot_description.gd" id="2_loot"]
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_fmu24"]
 size = Vector2(64, 64)
 
-[node name="LootDescription" type="PanelContainer" unique_id=2141065730]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_top = -149.0
-offset_right = 255.0
-offset_bottom = 1.0
-grow_vertical = 0
+[node name="LootDescription" type="PanelContainer" unique_id=2141065730 node_paths=PackedStringArray("name_label", "icon", "rarity_label", "type_label", "description_label")]
+offset_right = 307.0
+offset_bottom = 133.0
 theme = ExtResource("1_dri5k")
+script = ExtResource("2_loot")
+name_label = NodePath("MarginContainer/VBoxContainer/Name")
+icon = NodePath("MarginContainer/VBoxContainer/HBoxContainer/Icon")
+rarity_label = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer/Rarity")
+type_label = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer/Type")
+description_label = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/Description")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=1028197585]
 layout_mode = 2
