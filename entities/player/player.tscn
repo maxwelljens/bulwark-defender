@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://cnheywefll3r5" path="res://entities/player/player_inventory.gd" id="2_inv"]
 [ext_resource type="PackedScene" uid="uid://pskaey5bbn5a" path="res://entities/player/player_model.tscn" id="2_sglur"]
 [ext_resource type="PackedScene" uid="uid://dic36156i55hk" path="res://ui/hud.tscn" id="3_sglur"]
+[ext_resource type="Script" uid="uid://b24laewosf77c" path="res://entities/player/player_weapon_effects.gd" id="4_fx"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fmu24"]
 radius = 0.2
@@ -55,3 +56,7 @@ camera = NodePath("../Camera3D")
 model = NodePath("../PlayerModel")
 inventory = NodePath("../Inventory")
 hud = NodePath("../HUD")
+
+[node name="WeaponEffects" type="Node" parent="." node_paths=PackedStringArray("model")]
+script = ExtResource("4_fx")
+model = NodePath("../PlayerModel")

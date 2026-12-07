@@ -41,6 +41,7 @@ const AIM_POSE_YAW_DEGREES := 60.0
 
 var _weapon_data: WeaponData
 var _weapon_model: Node3D
+var _weapon_visual: WeaponVisual
 var _arm_bone := -1
 
 
@@ -74,6 +75,7 @@ func set_weapon(data: WeaponData) -> void:
 	if _weapon_model != null:
 		_weapon_model.queue_free()
 		_weapon_model = null
+	_weapon_visual = null
 	if data == null or data.model_scene == null or weapon_socket == null:
 		return
 	var model := data.model_scene.instantiate() as Node3D
@@ -84,8 +86,20 @@ func set_weapon(data: WeaponData) -> void:
 	model.position = data.attachment_position
 	model.rotation_degrees = data.attachment_rotation_degrees
 	model.scale = data.attachment_scale
+	_weapon_visual = model as WeaponVisual
+	if _weapon_visual != null:
+		_weapon_visual.configure_fire_audio(data)
+	else:
+		push_warning("PlayerModel: weapon model scene is not a WeaponVisual; fire effects are disabled.")
 	if skeleton != null:
 		_arm_bone = skeleton.find_bone(ARM_RIGHT_BONE)
+
+
+## Delegates the mounted weapon's shot presentation. This is the single hook
+## future firing code should call.
+func play_fire_effects() -> void:
+	if _weapon_visual != null:
+		_weapon_visual.play_fire_effects()
 
 
 func _restore_arm_pose() -> void:

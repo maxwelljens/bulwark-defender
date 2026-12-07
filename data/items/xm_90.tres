@@ -1,17 +1,23 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://c6pk58jbsnfn"]
 
 [ext_resource type="Script" uid="uid://dfnbjus5almdh" path="res://entities/weapon_data.gd" id="1_wdata"]
-[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="2_model"]
 [ext_resource type="Texture2D" uid="uid://bstucfj2rlbfr" path="res://ui/img/items/xm_90.png" id="3_icon"]
+[ext_resource type="PackedScene" path="res://models/weapons/xm_90_visual.tscn" id="4_visual"]
+[ext_resource type="PackedScene" path="res://effects/weapons/xm_90_muzzle_effect.tscn" id="5_muzzle"]
+[ext_resource type="PackedScene" uid="uid://43crmx8krdbo" path="res://effects/weapons/xm_90_ejection_effect.tscn" id="6_ejection"]
+[ext_resource type="AudioStream" path="res://audio/shots/xm_90_fire.tres" id="7_fire"]
 
 [resource]
 script = ExtResource("1_wdata")
 caliber = "6.5mm"
 magazine_size = 25
 attachment_position = Vector3(0, 0.12, -0.18)
+muzzle_effect_scene = ExtResource("5_muzzle")
+ejection_effect_scene = ExtResource("6_ejection")
+fire_sound = ExtResource("7_fire")
 display_name = "XM-90"
 description = "Long rifle designed for lethality at range"
 weight = 4.0
 icon = ExtResource("3_icon")
-model_scene = ExtResource("2_model")
+model_scene = ExtResource("4_visual")
 equipment_slot = 1

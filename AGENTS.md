@@ -44,7 +44,7 @@ focused game.
 - The project currently has a working player controller, animated model,
   orthographic aerial camera, generated asset collision, occluded-entity
   outlines, terrain-aware player footsteps, and a first-pass loot, inventory,
-  and HUD flow.
+  HUD, and weapon-effects flow.
 - The asset pipeline was applied to **455 GLB assets** during initial setup.
   Revalidate after relevant changes rather than treating that count as a test.
 
@@ -53,25 +53,31 @@ focused game.
 | Path | Purpose |
 | --- | --- |
 | `project.godot` | Renderer, Jolt, input actions, plugin enablement, physics layer names |
-| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, and interaction nodes |
+| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, and weapon-effects nodes |
 | `entities/player/player_controller.gd` | Movement, mouse aim, and locomotion clip selection |
 | `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, facing, and weapon mounting |
 | `entities/player/player_model.tscn` | Imported soldier wrapper, occluded-outline component, and right-arm weapon socket |
 | `entities/player/player_footsteps.gd` | Footstep cadence and terrain-aware surface audio |
 | `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, and retained-item pickup/drop/move |
 | `entities/player/player_interaction.gd` | Hover raycast, pickup input, and active weapon synchronization |
+| `entities/player/player_weapon_effects.gd` | Temporary left-click `fire` trigger that previews weapon effects |
 | `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` and retains magazine state |
 | `entities/item_data.gd` / `entities/weapon_data.gd` | Data-driven item and firearm definitions |
-| `entities/items/` | Item definition resources, currently `xm_90.tres` |
+| `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, stored weapon data, and shot presentation |
+| `data/items/` | Item definition resources, currently `xm_90.tres` |
+| `effects/weapons/` | Muzzle and ejection effect scenes plus the effects authoring guide |
 | `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, and crosshair |
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, and native drag/drop |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
 | `ui/img/items/` | Item icon textures, currently `xm_90.png` |
 | `scripts/occluded_outline.gd` | Reusable occluded-only outline component |
+| `scripts/one_shot_effect_3d.gd` | `OneShotEffect3D` self-freeing root for transient effects |
 | `shaders/outline.gdshader` | Stencil/depth-tested inverted-hull outline |
 | `shaders/outline.tres` | Default outline material, color, and size |
 | `audio/footsteps/` | Footstep sample pools per surface |
+| `audio/shots/` | Weapon fire sample pools, currently `xm_90_fire.tres` |
 | `models/` | Imported GLB assets and their `.import` settings |
+| `models/weapons/` | `WeaponVisual` wrappers around imported weapon GLBs, currently `xm_90_visual.tscn` |
 | `levels/test_level.tscn` | Current integration/test level |
 | `collision_profiles.json` | Ordered asset-to-collision profile rules |
 | `addons/collision_generator/` | Project-owned import pipeline and validation tooling |
@@ -155,9 +161,10 @@ Headless scripts do not reliably discover a new global class without that scan.
 
 Loot is data-driven. `ItemData` (`Resource`) holds the display name,
 description, rarity, weight, icon, model scene, and equipment slot;
-`WeaponData` extends it with caliber, magazine size, and the attachment
-transform. Definitions live in `entities/items/` — currently `xm_90.tres`
-(XM-90, `blaster-d` model, Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
+`WeaponData` extends it with caliber, magazine size, the attachment transform,
+and weapon effects. Definitions live in `data/items/` — currently `xm_90.tres`
+(XM-90, `blaster-d` wrapped by `xm_90_visual.tscn`, Common, 4 kg, PRIMARY,
+6.5mm, 25 rounds).
 
 - `Item` (`entities/item.tscn`) is a `RigidBody3D` in the `items` group. It
   instantiates `ItemData.model_scene` under its `Model` node and owns runtime
@@ -194,6 +201,40 @@ picking.
 `arm-right` bone (`WeaponAttachment/WeaponSocket`). While a weapon is shown, a
 fixed one-handed aim rotation is applied to that bone each frame; locomotion
 clips keep playing. There is no firing, reloading, or target-locking logic yet.
+
+### Weapon effects
+
+Weapon effects are data-driven and effects-only: no ammo use, cooldown,
+hitscan, damage, or reload exists.
+
+- `WeaponData` adds `muzzle_effect_scene`, `ejection_effect_scene`,
+  `fire_sound`, `fire_volume_db`, and `fire_max_distance`.
+- A weapon's `model_scene` should be a scene rooted at `WeaponVisual`
+  (`entities/weapon_visual.gd`). The wrapper owns the `Muzzle` and
+  `EjectionPort` `Marker3D` sockets and stores the mounted `WeaponData` on
+  equip; `configure_fire_audio()` is kept for compatibility but configures the
+  whole presentation. Socket getters fall back to the wrapper transform when a
+  marker is unassigned.
+- `WeaponVisual.play_fire_effects()` is the only effect-composition code. It
+  spawns both effect scenes under the current scene at the socket transforms,
+  plus a transient world-parented `AudioStreamPlayer3D` at the muzzle
+  (`max_polyphony = 1`, freed on `finished`), so a shot's audio and visuals
+  share one world lifetime and survive weapon switching.
+- `PlayerModel.play_fire_effects()` takes no arguments and delegates to the
+  mounted wrapper. Equipping a model scene that is not a `WeaponVisual` warns
+  once and produces no effects.
+- `OneShotEffect3D` (`scripts/one_shot_effect_3d.gd`) is the self-freeing root
+  used by `effects/weapons/`. It frees once `lifetime` has elapsed and every
+  tracked one-shot emitter has finished, plus an optional `cleanup_delay`.
+  `particle_nodes` is the only tracked array; one-shot emitters are restarted
+  in `_ready()`, so saved `emitting = true` is only for Editor preview. A
+  non-one-shot emitter is started but not waited on.
+- The temporary `WeaponEffects` node
+  (`entities/player/player_weapon_effects.gd`) calls `play_fire_effects()` on
+  the `fire` action (left mouse button). It does not check ammo or rate-limit
+  itself; replace it when real firing arrives.
+- Authoring steps — duplicating scenes, cleanup expectations, marker
+  placement, and audio tuning — are in `effects/weapons/README.md`.
 
 ## Footsteps and terrain metadata
 
@@ -297,12 +338,15 @@ godot --headless --path . --check-only --script res://entities/player/player_mod
 godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
 
-# Parse-check item, inventory, and HUD scripts.
+# Parse-check item, inventory, HUD, and weapon-effect scripts.
 godot --headless --path . --check-only --script res://entities/item_data.gd
 godot --headless --path . --check-only --script res://entities/weapon_data.gd
+godot --headless --path . --check-only --script res://entities/weapon_visual.gd
 godot --headless --path . --check-only --script res://entities/item.gd
 godot --headless --path . --check-only --script res://entities/player/player_inventory.gd
 godot --headless --path . --check-only --script res://entities/player/player_interaction.gd
+godot --headless --path . --check-only --script res://entities/player/player_weapon_effects.gd
+godot --headless --path . --check-only --script res://scripts/one_shot_effect_3d.gd
 godot --headless --path . --check-only --script res://ui/hud.gd
 godot --headless --path . --check-only --script res://ui/inventory_window.gd
 godot --headless --path . --check-only --script res://ui/loot_description.gd

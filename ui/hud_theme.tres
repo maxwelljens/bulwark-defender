@@ -1,8 +1,20 @@
 [gd_resource type="Theme" format=3 uid="uid://dnqw4hntkc13m"]
 
+[ext_resource type="FontFile" uid="uid://dh30ikpanv18e" path="res://ui/fonts/ibm_plex/IBMPlexSans-Regular.ttf" id="1_3aif0"]
+[ext_resource type="FontFile" uid="uid://bupukcy63c827" path="res://ui/fonts/ibm_plex/IBMPlexSans-Bold.ttf" id="2_7m738"]
+[ext_resource type="FontFile" uid="uid://qhuu7fuhavmv" path="res://ui/fonts/ibm_plex/IBMPlexSans-BoldItalic.ttf" id="3_pwjpm"]
+[ext_resource type="FontFile" uid="uid://c1iv021vlb3l3" path="res://ui/fonts/ibm_plex/IBMPlexSans-Italic.ttf" id="4_m8y1l"]
+
 [resource]
 BoxContainer/constants/separation = 6
+Button/fonts/font = ExtResource("1_3aif0")
+Label/fonts/font = ExtResource("1_3aif0")
 MarginContainer/constants/margin_bottom = 12
 MarginContainer/constants/margin_left = 12
 MarginContainer/constants/margin_right = 12
 MarginContainer/constants/margin_top = 12
+RichTextLabel/colors/default_color = Color(1, 1, 1, 1)
+RichTextLabel/fonts/bold_font = ExtResource("2_7m738")
+RichTextLabel/fonts/bold_italics_font = ExtResource("3_pwjpm")
+RichTextLabel/fonts/italics_font = ExtResource("4_m8y1l")
+RichTextLabel/fonts/normal_font = ExtResource("1_3aif0")
