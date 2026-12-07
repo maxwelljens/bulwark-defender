@@ -12,6 +12,8 @@ extends Control
 @export var crosshair: TextureRect
 
 @export_group("Crosshair")
+## Texture shown while the cursor is on a critical (head) hitbox.
+@export var crosshair_locked_texture: Texture2D
 @export var hover_color: Color = Color(1.0, 1.0, 0.0)
 @export var idle_color: Color = Color.WHITE
 ## Crosshair alpha when there is no active weapon or its magazine is empty.
@@ -22,6 +24,8 @@ var _world_hovered: Item
 var _ui_hovered: Item
 var _loot_item: Item
 var _equipment_placeholder: Texture2D
+var _crosshair_texture: Texture2D
+var _crosshair_locked := false
 
 
 func _ready() -> void:
@@ -30,6 +34,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_equipment_placeholder = current_equipment_icon.texture
+	_crosshair_texture = crosshair.texture
 	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inventory_window.hide()
 	inventory_window.item_hovered.connect(_on_inventory_item_hovered)
@@ -78,6 +83,16 @@ func set_world_hovered(item: Item) -> void:
 
 func is_inventory_open() -> bool:
 	return inventory_window.visible
+
+
+## Swaps the crosshair texture while a critical hitbox is under the cursor.
+func set_crosshair_locked(locked: bool) -> void:
+	if crosshair == null or locked == _crosshair_locked:
+		return
+	_crosshair_locked = locked
+	var texture := crosshair_locked_texture if locked else _crosshair_texture
+	if texture != null:
+		crosshair.texture = texture
 
 
 func _on_inventory_changed() -> void:

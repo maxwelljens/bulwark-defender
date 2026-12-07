@@ -66,12 +66,14 @@ func _update_hover() -> void:
 
 
 func _raycast_item() -> Item:
-	var mouse := camera.get_viewport().get_mouse_position()
-	var from := camera.project_ray_origin(mouse)
-	var to := from + camera.project_ray_normal(mouse) * RAY_DISTANCE
 	var exclude: Array[RID] = [body.get_rid()]
-	var query := PhysicsRayQueryParameters3D.create(from, to, HOVER_MASK, exclude)
-	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := PlayerAim.ray_query(
+		camera,
+		camera.get_viewport().get_mouse_position(),
+		HOVER_MASK,
+		exclude,
+		RAY_DISTANCE,
+	)
 	if hit.is_empty():
 		return null
 	var item := hit["collider"] as Item

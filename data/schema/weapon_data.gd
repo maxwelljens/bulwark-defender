@@ -21,6 +21,20 @@ extends ItemData
 ## Distance beyond which the shot is inaudible.
 @export var fire_max_distance: float = 80.0
 
+@export_group("Combat")
+## Damage per body hit.
+@export var damage: float = 20.0
+## Damage multiplier applied to a critical (head) hitbox hit.
+@export var critical_multiplier: float = 3.0
+## Seconds between shots.
+@export var fire_interval: float = 0.1
+## Projectile body spawned per shot.
+@export var projectile_scene: PackedScene
+## Projectile launch speed in metres per second.
+@export var projectile_speed: float = 90.0
+## Radius in metres that zombies hear this weapon from.
+@export var noise_radius: float = 25.0
+
 
 func type_label() -> String:
 	return caliber

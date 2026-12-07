@@ -14,10 +14,13 @@ signal changed
 
 ## Rounds left in this instance's magazine; -1 means not yet initialised.
 var rounds_in_magazine: int = -1
-## Carried items keep their physics state but are hidden and inert.
+## Carried items keep their physics state but are hidden, inert and removed from
+## world collision queries.
 var carried: bool = false
 
 var _model_built: bool = false
+## World collision layer saved on carry; 0 while not carried.
+var _world_collision_layer: int = 0
 
 
 func _enter_tree() -> void:
@@ -54,5 +57,10 @@ func set_carried(value: bool) -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED if value else Node.PROCESS_MODE_INHERIT
 	input_ray_pickable = not value
 	if value:
+		# A carried item must not intercept weapon or crosshair rays.
+		_world_collision_layer = collision_layer
+		collision_layer = 0
 		linear_velocity = Vector3.ZERO
 		angular_velocity = Vector3.ZERO
+	else:
+		collision_layer = _world_collision_layer

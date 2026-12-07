@@ -2,6 +2,9 @@
 extends AudioStreamPlayer
 ## Plays a surface-specific footstep every stride travelled, choosing the pool
 ## from the floor collider's "footstep_surface" metadata.
+##
+## Cadence and surface resolution live in SurfaceFootstepTracker; this node owns
+## only the audio stream, the surface pools and playback.
 
 @export_category("References")
 ## The character whose floor and travel drive the footsteps.
@@ -24,7 +27,7 @@ extends AudioStreamPlayer
 	&"wood": preload("res://audio/footsteps/wood.tres"),
 }
 
-var _travelled: float = 0.0
+var _tracker := SurfaceFootstepTracker.new()
 
 
 func _ready() -> void:
@@ -34,34 +37,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var real := body.get_real_velocity()
-	var speed := Vector2(real.x, real.z).length()
-	if not body.is_on_floor() or speed < 0.15:
-		_travelled = 0.0
-		return
-	_travelled += speed * delta
-	var stride := sprint_stride if speed >= sprint_speed_threshold else walk_stride
-	while _travelled >= stride:
-		_travelled -= stride
+	var steps := _tracker.steps_due(body, delta, walk_stride, sprint_stride, sprint_speed_threshold)
+	for _steps in steps:
 		_step()
 
 
 func _step() -> void:
-	var query := PhysicsRayQueryParameters3D.create(
-		body.global_position + Vector3.UP * 0.25,
-		body.global_position + Vector3.DOWN * 0.5,
-		body.collision_mask,
-		[body.get_rid()],
-	)
-	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
-	var surface := fallback_surface
-	if not hit.is_empty():
-		var node := hit.get("collider") as Node
-		while node != null:
-			if node.has_meta(&"footstep_surface"):
-				surface = StringName(node.get_meta(&"footstep_surface"))
-				break
-			node = node.get_parent()
+	var surface := _tracker.resolve_surface(body, fallback_surface)
 	var pool := surfaces.get(surface) as AudioStreamRandomizer
 	if pool == null:
 		pool = surfaces.get(fallback_surface) as AudioStreamRandomizer

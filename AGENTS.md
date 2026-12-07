@@ -44,7 +44,7 @@ focused game.
 - The project currently has a working player controller, animated model,
   orthographic aerial camera, generated asset collision, occluded-entity
   outlines, terrain-aware player footsteps, and a first-pass loot, inventory,
-  HUD, and weapon-effects flow.
+  HUD, shooting, and weapon-effects flow.
 - The asset pipeline was applied to **455 GLB assets** during initial setup.
   Revalidate after relevant changes rather than treating that count as a test.
 
@@ -53,25 +53,34 @@ focused game.
 | Path | Purpose |
 | --- | --- |
 | `project.godot` | Renderer, Jolt, input actions, plugin enablement, physics layer names |
-| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, and weapon-effects nodes |
+| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, and weapon nodes |
 | `entities/player/player_controller.gd` | Movement, mouse aim, and locomotion clip selection |
 | `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, facing, and weapon mounting |
 | `entities/player/player_model.tscn` | Imported soldier wrapper, occluded-outline component, and right-arm weapon socket |
-| `entities/player/player_footsteps.gd` | Footstep cadence and terrain-aware surface audio |
+| `entities/player/player_footsteps.gd` | Non-positional player footsteps: audio stream, surface pools and playback |
 | `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, and retained-item pickup/drop/move |
 | `entities/player/player_interaction.gd` | Hover raycast, pickup input, and active weapon synchronization |
-| `entities/player/player_weapon_effects.gd` | Temporary left-click `fire` trigger that previews weapon effects |
+| `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot crosshair lock |
+| `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: impact damage, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
+| `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee presentation, damage and death |
+| `entities/hostile/zombie_hitbox.gd` | Critical head hurtbox on the hostile_head layer, read by crosshair rays only |
+| `entities/hostile/footsteps_3d.gd` | Positional zombie footsteps: audio stream, surface pools and playback |
+| `entities/hostile/speech_3d.gd` / `sound_effects_3d.gd` | Chance/delay-gated zombie speech and combat sound effects |
 | `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` and retains magazine state |
-| `entities/item_data.gd` / `entities/weapon_data.gd` | Data-driven item and firearm definitions |
+| `data/schema/item_data.gd` / `weapon_data.gd` | Data-driven item and firearm definitions |
 | `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, stored weapon data, and shot presentation |
 | `data/items/` | Item definition resources, currently `xm_90.tres` |
-| `effects/weapons/` | Muzzle and ejection effect scenes plus the effects authoring guide |
+| `effects/weapons/` | Muzzle and ejection effect scenes |
 | `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, and crosshair |
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, and native drag/drop |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
 | `ui/img/items/` | Item icon textures, currently `xm_90.png` |
 | `scripts/occluded_outline.gd` | Reusable occluded-only outline component |
 | `scripts/one_shot_effect_3d.gd` | `OneShotEffect3D` self-freeing root for transient effects |
+| `scripts/combat_contract.gd` | `CombatContract`: shared damage-target and critical-hitbox conventions |
+| `scripts/player_aim.gd` | `PlayerAim`: cursor-ray, aim-plane and aim-target geometry for player code |
+| `scripts/surface_footstep_tracker.gd` | `SurfaceFootstepTracker`: stride cadence and floor-surface lookup shared by the footstep adapters |
+| `scripts/ui_control_utils.gd` | `UIControlUtils`: mouse-transparent Control subtrees and neutral empty-slot textures |
 | `shaders/outline.gdshader` | Stencil/depth-tested inverted-hull outline |
 | `shaders/outline.tres` | Default outline material, color, and size |
 | `audio/footsteps/` | Footstep sample pools per surface |
@@ -87,6 +96,15 @@ focused game.
 third-party/editor tooling. Avoid changing them for project-code conventions.
 `addons/collision_generator/` is project-owned tooling, but remains under the
 user's `addons/` exemption for style migrations such as replacing `$` lookups.
+
+Shared code in `scripts/` is either a `RefCounted` helper (`CombatContract`,
+`PlayerAim`, `SurfaceFootstepTracker`, `UIControlUtils`) or a reusable node
+component (`occluded_outline.gd`, `OneShotEffect3D`). Each opens with a
+file-level doc comment stating its responsibility and what it deliberately
+leaves to the caller; the footstep adapters, for example, keep their audio
+player and name `SurfaceFootstepTracker` as the owner of cadence. Entity and UI
+scripts call these helpers rather than reimplementing the same geometry or
+bookkeeping.
 
 ## GDScript and scene conventions
 
@@ -144,8 +162,12 @@ Headless scripts do not reliably discover a new global class without that scan.
 - The camera is orthographic and uses a fixed aerial CRPG/twin-stick view,
   currently approximately 45° yaw and pitch with orthographic size 9.
 - Mouse aim is the cursor ray intersected mathematically with the **XZ plane at
-  the Player root's Y level**. It deliberately does **not** raycast against
-  walls, props, or other visual geometry.
+  the Player root's Y level** (`PlayerAim.plane_point`). It deliberately does
+  **not** raycast against walls, props, or other visual geometry.
+- Shots do not reuse that body-height point. `PlayerAim.aim_target` intersects
+  the cursor ray with the plane at `body_y + aim_height_offset`, so the hit
+  already sits on the raised plane; raising a body-height hit afterwards would
+  shift its XZ under the angled orthographic camera.
 - Do not yaw the Player root to face the cursor: the camera is its child and
   must retain a fixed view. Only the model rotates.
 - `PlayerModel.forward_yaw_offset = PI` accounts for the soldier's native +Z
@@ -153,18 +175,19 @@ Headless scripts do not reliably discover a new global class without that scan.
 - The controller chooses idle/walk/sprint; `PlayerModel` owns the
   `AnimationPlayer`, looping, crossfades, playback speed, and smooth facing.
 - The Player uses `collision_layer = 4` (numeric; physical layer 3, `player`)
-  and `collision_mask = 3` (layers 1 and 2) so movement detects world geometry
-  and vehicles. Check the actual scene before changing this; layer/mask
-  mismatches previously made vehicles non-colliding.
+  and `collision_mask = 19` (world, vehicles, and hostiles) so movement detects
+  world geometry and hostiles. Check the actual scene before changing this;
+  layer/mask mismatches previously made vehicles non-colliding.
 
 ## Items, inventory and HUD
 
 Loot is data-driven. `ItemData` (`Resource`) holds the display name,
 description, rarity, weight, icon, model scene, and equipment slot;
 `WeaponData` extends it with caliber, magazine size, the attachment transform,
-and weapon effects. Definitions live in `data/items/` — currently `xm_90.tres`
-(XM-90, `blaster-d` wrapped by `xm_90_visual.tscn`, Common, 4 kg, PRIMARY,
-6.5mm, 25 rounds).
+weapon effects, and combat tuning (damage, critical multiplier, fire interval,
+projectile scene and speed, noise radius). Definitions live in `data/items/` —
+currently `xm_90.tres` (XM-90, `blaster-d` wrapped by `xm_90_visual.tscn`,
+Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
 
 - `Item` (`entities/item.tscn`) is a `RigidBody3D` in the `items` group. It
   instantiates `ItemData.model_scene` under its `Model` node and owns runtime
@@ -173,16 +196,25 @@ and weapon effects. Definitions live in `data/items/` — currently `xm_90.tres`
   existing `Item` into `PlayerInventory`; moving between grid and equipment only
   changes tracking; drop returns the same node to the world. Magazine state
   therefore survives pickup, storage, equipping, and dropping.
-- `PlayerInventory` starts with a **4x4 = 16 tile** compact grid and **25 kg**
-  capacity. One item occupies one tile: there is no multi-tile footprint and
-  no gear stat bonus.
+- `PlayerInventory.grid_capacity` (default **16**, i.e. 4x4) is authoritative:
+  it bounds storage, valid drop tiles and the inventory window's tile count.
+  `max_weight` defaults to **25 kg**. One item occupies one tile: there is no
+  multi-tile footprint and no gear stat bonus.
+- `can_move_to_grid` / `move_to_grid` and `can_move_to_equipment` /
+  `move_to_equipment` are the typed drag/drop API. They validate ownership,
+  tile bounds and slot fit, and the `move_*` calls report whether anything
+  actually moved; the UI asks the inventory to validate and perform each move
+  instead of deciding it from internal state.
 - **Tab** toggles the inventory without pausing. **E** picks up the hovered
   item. A second **E** within 0.3 s picks up the nearest item within 2.5 m when
   the sequence began with nothing hovered; a hovered item still takes priority.
   **1** and **2** switch between primary and secondary weapons.
-- The inventory window uses Godot's native drag-and-drop. Dropping on a valid
-  grid tile or equipment slot moves the item. Releasing outside the window
-  drops it into the world; a rejected drop inside the panel keeps it.
+- The inventory window uses Godot's native drag-and-drop. It rebuilds its tiles
+  from `grid_capacity` when bound to an inventory, duplicating the authored
+  first tile, so the visible grid follows the data instead of a hardcoded
+  layout. Dropping on a valid grid tile or equipment slot moves the item.
+  Releasing outside the window drops it into the world; a rejected drop inside
+  the panel keeps it.
 - The loot tooltip follows the cursor (damped and clamped to the viewport) and
   shows icon, rarity, type, description, and weight for the hovered world or
   inventory item. The camera's item-only hover ray can see through geometry,
@@ -190,30 +222,44 @@ and weapon effects. Definitions live in `data/items/` — currently `xm_90.tres`
   world and vehicle obstacles. Occluded outlines remain visible independently;
   blocked items show no tooltip or yellow crosshair. Double-tap chooses the
   nearest reachable item. Range checks apply to both hover and pickup.
+- `InventoryWindow` and `LootDescription` share `UIControlUtils`:
+  `ignore_mouse()` makes a panel's Control descendants mouse-transparent so the
+  panel is the only drag source and drop target, and `neutral_texture()` builds
+  the translucent empty-slot placeholder at the authored icon size.
 - The crosshair follows the cursor. It turns yellow while an item is hovered
   and becomes translucent when no weapon is active or its magazine is empty.
 
-Carried items are hidden, frozen, and set to `PROCESS_MODE_DISABLED` so they
-leave physics; dropping restores visibility, physics processing, and input
-picking.
+`Item.set_carried` hides and freezes carried items, sets `PROCESS_MODE_DISABLED`
+so they leave physics, zeroes their velocities and moves them to collision
+layer 0 so they cannot intercept weapon or crosshair rays; dropping restores
+visibility, physics processing, input picking, and the saved world collision
+layer. Only `PlayerInventory` pickup and drop call it.
 
 `PlayerModel` mounts the active weapon under a `BoneAttachment3D` bound to the
 `arm-right` bone (`WeaponAttachment/WeaponSocket`). While a weapon is shown, a
 fixed one-handed aim rotation is applied to that bone each frame; locomotion
-clips keep playing. There is no firing, reloading, or target-locking logic yet.
+clips keep playing. The imported `holding-right-shoot` clip is full-body, so
+`PlayerModel` builds a runtime upper-body-only overlay `AnimationPlayer`
+(no `root`/leg tracks) that processes after locomotion (`LOCOMOTION_PRIORITY`
+< `AIM_PRIORITY` < `FIRE_OVERLAY_PRIORITY`) and restarts on every shot; it
+ends the aim-pose suppression on `animation_finished`, so the aim pose returns
+the frame the clip completes. Firing,
+projectile damage, and the headshot crosshair lock are handled by
+`PlayerWeapon`; there is still no reload.
 
 ### Weapon effects
 
-Weapon effects are data-driven and effects-only: no ammo use, cooldown,
-hitscan, damage, or reload exists.
+Weapon effects are data-driven. Firing spends ammunition, applies a fire
+interval, and damages through physical projectiles rather than hitscan; there
+is no reload.
 
 - `WeaponData` adds `muzzle_effect_scene`, `ejection_effect_scene`,
   `fire_sound`, `fire_volume_db`, and `fire_max_distance`.
 - A weapon's `model_scene` should be a scene rooted at `WeaponVisual`
   (`entities/weapon_visual.gd`). The wrapper owns the `Muzzle` and
   `EjectionPort` `Marker3D` sockets and stores the mounted `WeaponData` on
-  equip; `configure_fire_audio()` is kept for compatibility but configures the
-  whole presentation. Socket getters fall back to the wrapper transform when a
+  equip; `WeaponVisual.configure()` stores it for the whole presentation
+  (effects and audio). Socket getters fall back to the wrapper transform when a
   marker is unassigned.
 - `WeaponVisual.play_fire_effects()` is the only effect-composition code. It
   spawns both effect scenes under the current scene at the socket transforms,
@@ -229,18 +275,60 @@ hitscan, damage, or reload exists.
   `particle_nodes` is the only tracked array; one-shot emitters are restarted
   in `_ready()`, so saved `emitting = true` is only for Editor preview. A
   non-one-shot emitter is started but not waited on.
-- The temporary `WeaponEffects` node
-  (`entities/player/player_weapon_effects.gd`) calls `play_fire_effects()` on
-  the `fire` action (left mouse button). It does not check ammo or rate-limit
-  itself; replace it when real firing arrives.
-- Authoring steps — duplicating scenes, cleanup expectations, marker
-  placement, and audio tuning — are in `effects/weapons/README.md`.
+- The `Weapon` node (`entities/player/player_weapon.gd`, class
+  `PlayerWeapon`) holds the `fire` action to fire. It spends one
+  `rounds_in_magazine`, paces shots with `WeaponData.fire_interval`, plays the
+  fire clip and effects, spawns `projectile_scene` at an offset above the body
+  centre aimed at `PlayerAim.aim_target()` — the cursor's XZ point on the plane
+  `aim_height_offset` above the body — and calls `notify_noise` on the `zombies`
+  group. The plane is raised before intersecting rather than the hit being
+  raised afterwards, which would shift its XZ under the angled camera.
+  `aim_height_offset` (default 0.5) keeps centre-of-mass cursor hits from
+  sending shots sideways in the orthographic view. The projectile resolves its
+  target with `CombatContract.find_damage_target`, the same nearest
+  `take_damage(amount, critical)` ancestor the crit check compares against.
+  Critical hits are authorised when the crosshair is over that zombie's head
+  hitbox at impact time (`PlayerWeapon.is_critical_hit_allowed` through the
+  projectile's `critical_check`), using the head-only cursor ray. Walls,
+  vehicles or other bodies between the camera and the head do not invalidate
+  the lock or the critical rule; the physical projectile must still reach the
+  zombie, so a shot stopped by an obstacle deals no damage. There is still no
+  reload.
+
+## Zombies
+
+- `entities/hostile/zombie.tscn` is a `CharacterBody3D` in the `zombies` group
+  with `NavigationAgent3D`, authored `VisionArea`/`HearingArea`, audio players,
+  and the `Zombie` root script.
+- STRAGGLERs start unaware. Sight is a periodic `VisionArea` overlap plus an
+  unobstructed world/vehicle ray from head height. `notify_noise(position,
+  radius)` through the `zombies` group alerts by distance using the larger of
+  the weapon radius and the radius of the exported `hearing_shape` inside
+  `HearingArea`, as does damage.
+  HUNTERs start aware.
+- Aware zombies navigate to the player, stop inside `attack_range`, and play
+  `attack-melee-right`. The attack is presentation only: it deals no player
+  damage, health loss, or knockback. Death disables collision, sensors, and the
+  head hitbox, plays `die`, and frees after a short delay.
+- `HeadAttachment` binds the external `head` bone and holds `HeadHitbox`, a
+  `ZombieHitbox` with `critical = true` on layer 32 (hostile_head). It is
+  collidable only by crosshair rays; projectiles do not touch it. Damage goes
+  to the zombie body's `Zombie.take_damage(amount, critical)`.
+- The three audio components export `AudioStreamRandomizer` pools only. No
+  zombie audio assets exist yet; each method no-ops until a pool is assigned.
 
 ## Footsteps and terrain metadata
 
 The player's `Footsteps` node uses `entities/player/player_footsteps.gd` and
 extends `AudioStreamPlayer`. It is **non-positional**: sound does not attenuate
 with camera distance or fall off behind walls.
+
+Both footstep nodes are thin adapters. `PlayerFootsteps` and
+`ZombieFootsteps3D` (positional `AudioStreamPlayer3D`) keep only their audio
+stream, their surface pools and the play call; `SurfaceFootstepTracker`
+(`scripts/surface_footstep_tracker.gd`) owns the travelled-distance accumulator
+and the downward floor ray for both. Zombie pools are empty until assets are
+assigned, so zombie steps are silent.
 
 - `audio/footsteps/` holds `AudioStreamRandomizer` pools for `default`, `grass`,
   `tile`, `water`, and `wood`.
@@ -296,9 +384,11 @@ Physics layers currently in use (names match `project.godot`):
 
 - **1 — `world`:** ordinary architecture and props.
 - **2 — `vehicle`:** vehicles use convex collision; numeric layer 2, mask 3.
-- **3 — `player`:** the Player uses numeric layer **4**, mask **3** (world and
-  vehicles).
+- **3 — `player`:** the Player uses numeric layer **4**, mask **19** (world,
+  vehicles, and hostiles).
 - **4 — `item`:** world Items use numeric layer **8**, mask **1** (world only).
+- **5 — `hostile`:** zombies use numeric layer **16**, mask **19** (world,
+  vehicles, hostiles). The critical head hitbox is layer 16, mask 0.
 
 Changing `collision_profiles.json` does not update already-imported assets by
 itself; reimport the affected assets and rerun validation.
@@ -337,15 +427,25 @@ godot --headless --path . --check-only --script res://entities/player/player_con
 godot --headless --path . --check-only --script res://entities/player/player_model.gd
 godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
+godot --headless --path . --check-only --script res://scripts/combat_contract.gd
+godot --headless --path . --check-only --script res://scripts/player_aim.gd
+godot --headless --path . --check-only --script res://scripts/surface_footstep_tracker.gd
+godot --headless --path . --check-only --script res://scripts/ui_control_utils.gd
 
 # Parse-check item, inventory, HUD, and weapon-effect scripts.
-godot --headless --path . --check-only --script res://entities/item_data.gd
-godot --headless --path . --check-only --script res://entities/weapon_data.gd
+godot --headless --path . --check-only --script res://data/schema/item_data.gd
+godot --headless --path . --check-only --script res://data/schema/weapon_data.gd
 godot --headless --path . --check-only --script res://entities/weapon_visual.gd
 godot --headless --path . --check-only --script res://entities/item.gd
 godot --headless --path . --check-only --script res://entities/player/player_inventory.gd
 godot --headless --path . --check-only --script res://entities/player/player_interaction.gd
-godot --headless --path . --check-only --script res://entities/player/player_weapon_effects.gd
+godot --headless --path . --check-only --script res://entities/player/player_weapon.gd
+godot --headless --path . --check-only --script res://entities/projectiles/projectile.gd
+godot --headless --path . --check-only --script res://entities/hostile/zombie.gd
+godot --headless --path . --check-only --script res://entities/hostile/zombie_hitbox.gd
+godot --headless --path . --check-only --script res://entities/hostile/footsteps_3d.gd
+godot --headless --path . --check-only --script res://entities/hostile/speech_3d.gd
+godot --headless --path . --check-only --script res://entities/hostile/sound_effects_3d.gd
 godot --headless --path . --check-only --script res://scripts/one_shot_effect_3d.gd
 godot --headless --path . --check-only --script res://ui/hud.gd
 godot --headless --path . --check-only --script res://ui/inventory_window.gd
@@ -358,6 +458,11 @@ godot --headless --path . --script res://addons/collision_generator/validate.gd
 For shader work, also render an unobstructed, fully obstructed, and partially
 obstructed entity and inspect the results. A useful outline regression check
 is: no outline when visible, contour when hidden, and no filled silhouette.
+
+Parse-checking does not validate prose. Doc comments carry the behaviour
+contracts for shared modules, so keep each file-level `##` block naming the
+real owner of shared behaviour (for example `SurfaceFootstepTracker` for
+cadence) instead of describing a copy that no longer exists.
 
 Godot may print benign teardown noise such as `resources still in use at
 exit`, `ObjectDB instances leaked`, or `Pages in use exist at exit` in headless

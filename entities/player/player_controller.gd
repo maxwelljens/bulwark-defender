@@ -71,18 +71,11 @@ func _move(delta: float) -> void:
 
 
 func _update_aim() -> void:
-	# Intersect the cursor ray with the horizontal plane at the player's level.
-	# Deliberately does NOT raycast against geometry: visual obstacles never
-	# block the aim point.
-	var mouse := get_viewport().get_mouse_position()
-	var origin := camera.project_ray_origin(mouse)
-	var normal := camera.project_ray_normal(mouse)
-	if absf(normal.y) < 1e-6:
-		return
-	var t := (global_position.y - origin.y) / normal.y
-	if t <= 0.0:
-		return
-	aim_point = origin + normal * t
+	# Pure math on the cursor ray, deliberately not a raycast: visual obstacles
+	# never block the aim point.
+	aim_point = PlayerAim.plane_point(
+		camera, global_position.y, get_viewport().get_mouse_position()
+	)
 
 
 func _face_aim(delta: float) -> void:

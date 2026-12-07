@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://c24hx08kaqqh" path="res://ui/inventory_window.gd" id="3_inv"]
 [ext_resource type="PackedScene" uid="uid://dtp13alivpgvm" path="res://ui/loot_description.tscn" id="4_loot"]
 [ext_resource type="Texture2D" uid="uid://rog66f7e8g3o" path="res://ui/img/crosshair.png" id="5_cross"]
+[ext_resource type="Texture2D" uid="uid://ckepao44lvlhq" path="res://ui/img/crosshair_locked.png" id="6_crosslocked"]
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_276te"]
 size = Vector2(128, 64)
@@ -34,6 +35,7 @@ current_equipment_ammo = NodePath("CurrentEquipment/MarginContainer/VBoxContaine
 inventory_window = NodePath("InventoryWindow")
 loot_description = NodePath("LootDescription")
 crosshair = NodePath("Crosshair")
+crosshair_locked_texture = ExtResource("6_crosslocked")
 
 [node name="CurrentEquipment" type="PanelContainer" parent="." unique_id=895831071]
 layout_mode = 1

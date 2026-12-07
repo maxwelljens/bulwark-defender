@@ -6,13 +6,16 @@ extends Node
 ##
 ## Items are never duplicated or freed here: pickup reparents the existing
 ## node so ammo and other state survive, and drop hands it back to the world.
+## The typed can_move_to_*/move_to_* methods are the drag/drop interface; the
+## UI keeps no knowledge of grid or slot internals.
 
 signal changed
 
 const WEIGHT_EPSILON := 0.001
 
 @export_category("Capacity")
-## Number of compact grid tiles (4x4 first-pass default).
+## Number of compact grid tiles. Authoritative for both storage and the
+## InventoryWindow tile count.
 @export var grid_capacity: int = 16
 ## Maximum carried weight in kilograms, grid plus equipment.
 @export var max_weight: float = 25.0
@@ -108,42 +111,45 @@ func set_active_slot(slot: ItemData.EquipmentSlot) -> bool:
 	return true
 
 
-func can_move_item(item: Item, target: Dictionary) -> bool:
+## Typed drag/drop interface used by InventoryWindow. Whether item can be
+## dropped on grid tile index.
+func can_move_to_grid(item: Item, index: int) -> bool:
 	if item == null or not contains(item):
 		return false
-
-	match target.get("kind"):
-		"grid":
-			var index: Variant = target.get("index")
-			if not (index is int):
-				return false
-			if _grid.has(item):
-				return true
-			return _grid.size() < grid_capacity
-		"equipment":
-			var slot := int(target.get("slot", -1))
-			if not _is_equipment_slot(slot):
-				return false
-			if item.data == null or int(item.data.equipment_slot) != slot:
-				return false
-			return true
-	return false
-
-
-func move_item(item: Item, target: Dictionary) -> bool:
-	if not can_move_item(item, target):
+	if index < 0 or index >= grid_capacity:
 		return false
+	if _grid.has(item):
+		return true
+	return _grid.size() < grid_capacity
 
-	var did_change := false
-	match target.get("kind"):
-		"grid":
-			did_change = _move_to_grid(item, int(target.get("index", 0)))
-		"equipment":
-			did_change = _move_to_equipment(item, int(target.get("slot", 0)))
 
+## Whether item can be equipped in slot; its data must belong to that slot.
+func can_move_to_equipment(item: Item, slot: ItemData.EquipmentSlot) -> bool:
+	if item == null or not contains(item) or not _is_equipment_slot(int(slot)):
+		return false
+	if item.data == null or int(item.data.equipment_slot) != int(slot):
+		return false
+	return true
+
+
+## Moves item to grid tile index. Returns whether anything actually moved.
+func move_to_grid(item: Item, index: int) -> bool:
+	if not can_move_to_grid(item, index):
+		return false
+	var did_change := _move_to_grid(item, index)
 	if did_change:
 		changed.emit()
-	return true
+	return did_change
+
+
+## Equips item in slot, displacing the occupant. Returns whether anything moved.
+func move_to_equipment(item: Item, slot: ItemData.EquipmentSlot) -> bool:
+	if not can_move_to_equipment(item, slot):
+		return false
+	var did_change := _move_to_equipment(item, int(slot))
+	if did_change:
+		changed.emit()
+	return did_change
 
 
 func drop_item(item: Item) -> bool:

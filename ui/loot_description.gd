@@ -10,6 +10,7 @@ const RARITY_COLORS := {
 	ItemData.Rarity.SPEC_OPS: Color(0.75, 0.45, 1.0),
 	ItemData.Rarity.LEGENDARY: Color(1.0, 0.65, 0.2),
 }
+const EMPTY_ICON_SIZE := Vector2i(64, 64)
 
 @export_category("Nodes")
 @export var name_label: RichTextLabel
@@ -28,8 +29,8 @@ const RARITY_COLORS := {
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ignore_mouse(self)
-	icon.set_meta(&"empty_texture", _neutral_texture(icon.texture))
+	UIControlUtils.ignore_mouse(self)
+	icon.set_meta(&"empty_texture", UIControlUtils.neutral_texture(icon.texture, EMPTY_ICON_SIZE))
 	_lock_size()
 	hide()
 
@@ -83,21 +84,3 @@ func _lock_size() -> void:
 	offset_top = 0.0
 	offset_right = authored_size.x
 	offset_bottom = authored_size.y
-
-
-func _ignore_mouse(node: Node) -> void:
-	for child in node.get_children(true):
-		if child is Control:
-			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_ignore_mouse(child)
-
-
-func _neutral_texture(source: Texture2D) -> Texture2D:
-	var dimensions := Vector2i(64, 64)
-	if source != null:
-		dimensions = Vector2i(source.get_size())
-	dimensions.x = maxi(dimensions.x, 1)
-	dimensions.y = maxi(dimensions.y, 1)
-	var image := Image.create(dimensions.x, dimensions.y, false, Image.FORMAT_RGBA8)
-	image.fill(Color(1.0, 1.0, 1.0, 0.08))
-	return ImageTexture.create_from_image(image)

@@ -13,7 +13,7 @@ var _weapon_data: WeaponData
 
 
 ## Stores the data that drives this weapon's whole presentation. Called on equip.
-func configure_fire_audio(data: WeaponData) -> void:
+func configure(data: WeaponData) -> void:
 	_weapon_data = data
 
 

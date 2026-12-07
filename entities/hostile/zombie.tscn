@@ -1,0 +1,138 @@
+[gd_scene format=3 uid="uid://bqlhvdwfdy0cl"]
+
+[ext_resource type="Script" uid="uid://pishrbinbwkd" path="res://entities/hostile/footsteps_3d.gd" id="1_aklss"]
+[ext_resource type="PackedScene" uid="uid://c0ry4abhrvsmu" path="res://models/character-zombie.glb" id="1_fobxw"]
+[ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="2_i60gn"]
+[ext_resource type="Script" uid="uid://d2mcy3fd4wqnt" path="res://entities/hostile/speech_3d.gd" id="2_taa0w"]
+[ext_resource type="Script" uid="uid://vpfhkoot70o5" path="res://entities/hostile/sound_effects_3d.gd" id="3_stksj"]
+[ext_resource type="Script" uid="uid://cf2rgob14hk0r" path="res://entities/hostile/zombie.gd" id="4_zombie"]
+[ext_resource type="Script" uid="uid://d3whw7bs21bbe" path="res://entities/hostile/zombie_hitbox.gd" id="5_hitbox"]
+[ext_resource type="FontFile" uid="uid://d0g2buue0j8ha" path="res://ui/fonts/russo_one/RussoOne-Regular.ttf" id="8_p31hj"]
+[ext_resource type="Script" uid="uid://bec8j27g633i1" path="res://entities/hostile/hit_indicator.gd" id="9_gkr24"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_head"]
+radius = 0.3
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fmu24"]
+radius = 0.2
+height = 0.7
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wgohc"]
+size = Vector3(3, 2, 5)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_stksj"]
+radius = 3.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wgohc"]
+transparency = 1
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_color = Color(1, 0, 0, 1)
+emission_enabled = true
+emission = Color(1, 0, 0, 1)
+
+[sub_resource type="Curve" id="Curve_uylfh"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_hndpq"]
+curve = SubResource("Curve_uylfh")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_nn6yw"]
+direction = Vector3(0, 1, 0)
+spread = 0.0
+initial_velocity_min = 1.0
+initial_velocity_max = 1.0
+gravity = Vector3(0, 0, 0)
+alpha_curve = SubResource("CurveTexture_hndpq")
+
+[sub_resource type="TextMesh" id="TextMesh_fmu24"]
+text = "99"
+font = ExtResource("8_p31hj")
+font_size = 44
+
+[node name="Zombie" type="CharacterBody3D" unique_id=1639779671 node_paths=PackedStringArray("agent", "anim", "vision_area", "hearing_area", "hearing_shape", "footsteps", "speech", "sound_effects", "head_hitbox", "hit_indicator") groups=["zombies"]]
+collision_layer = 16
+collision_mask = 19
+script = ExtResource("4_zombie")
+agent = NodePath("NavigationAgent3D")
+anim = NodePath("ZombieModel/AnimationPlayer")
+vision_area = NodePath("VisionArea")
+hearing_area = NodePath("HearingArea")
+hearing_shape = NodePath("HearingArea/CollisionShape3D")
+footsteps = NodePath("Footsteps3D")
+speech = NodePath("Speech3D")
+sound_effects = NodePath("SoundEffects3D")
+head_hitbox = NodePath("HeadAttachment/HeadHitbox")
+hit_indicator = NodePath("HitIndicator")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=2038221000]
+path_desired_distance = 0.25
+target_desired_distance = 0.5
+debug_enabled = true
+
+[node name="Footsteps3D" type="AudioStreamPlayer3D" parent="." unique_id=453286294 node_paths=PackedStringArray("body")]
+script = ExtResource("1_aklss")
+body = NodePath("..")
+
+[node name="Speech3D" type="AudioStreamPlayer3D" parent="." unique_id=1634446411]
+script = ExtResource("2_taa0w")
+
+[node name="SoundEffects3D" type="AudioStreamPlayer3D" parent="." unique_id=1173646218]
+script = ExtResource("3_stksj")
+
+[node name="ZombieModel" parent="." unique_id=742361526 instance=ExtResource("1_fobxw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+
+[node name="HeadAttachment" type="BoneAttachment3D" parent="." unique_id=949568106]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.6132632e-09, 0.34324998, 0.002361223)
+bone_name = "head"
+bone_idx = 6
+use_external_skeleton = true
+external_skeleton = NodePath("../ZombieModel/character-zombie/Skeleton3D")
+
+[node name="HeadHitbox" type="StaticBody3D" parent="HeadAttachment" unique_id=1787388796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19999999, 0)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("5_hitbox")
+critical = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HeadAttachment/HeadHitbox" unique_id=93194392]
+shape = SubResource("SphereShape3D_head")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=194296377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("CapsuleShape3D_fmu24")
+
+[node name="OccludedOutline" type="Node" parent="." unique_id=1749000357 node_paths=PackedStringArray("target")]
+script = ExtResource("2_i60gn")
+target = NodePath("../ZombieModel")
+
+[node name="VisionArea" type="Area3D" parent="." unique_id=2015922101]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VisionArea" unique_id=1778479152]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -3)
+shape = SubResource("BoxShape3D_wgohc")
+
+[node name="HearingArea" type="Area3D" parent="." unique_id=1930659347]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HearingArea" unique_id=1495462093]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("CylinderShape3D_stksj")
+
+[node name="HitIndicator" type="GPUParticles3D" parent="." unique_id=222365138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+material_override = SubResource("StandardMaterial3D_wgohc")
+emitting = false
+amount = 1
+one_shot = true
+process_material = SubResource("ParticleProcessMaterial_nn6yw")
+draw_pass_1 = SubResource("TextMesh_fmu24")
+script = ExtResource("9_gkr24")

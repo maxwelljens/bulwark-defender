@@ -8,11 +8,13 @@ extends PanelContainer
 
 signal item_hovered(item: Item)
 
-const TILE_COUNT := 16
 const PREVIEW_ALPHA := 0.8
+const EMPTY_TILE_SIZE := Vector2i(48, 48)
 
 @export_category("Nodes")
+## GridContainer that holds the tile TextureRects; columns stay as authored.
 @export var grid: GridContainer
+## First tile in the grid, also the template for the remaining capacity tiles.
 @export var item_template: TextureRect
 @export var primary_row: Control
 @export var primary_icon: TextureRect
@@ -40,13 +42,9 @@ func _ready() -> void:
 		set_process(false)
 		return
 	for icon: TextureRect in [primary_icon, secondary_icon, vest_icon, backpack_icon, item_template]:
-		icon.set_meta(&"empty_texture", _neutral_texture(icon.texture))
+		icon.set_meta(&"empty_texture", UIControlUtils.neutral_texture(icon.texture, EMPTY_TILE_SIZE))
 	_tiles.append(item_template)
-	for i in range(1, TILE_COUNT):
-		var tile := item_template.duplicate() as TextureRect
-		grid.add_child(tile)
-		_tiles.append(tile)
-	_ignore_mouse(self)
+	UIControlUtils.ignore_mouse(self)
 	_refresh()
 
 
@@ -64,7 +62,23 @@ func bind_inventory(inventory: PlayerInventory) -> void:
 	_inventory = inventory
 	if _inventory != null:
 		_inventory.changed.connect(_refresh)
+	_rebuild_tiles()
 	_refresh()
+
+
+## Grid capacity is authoritative: rebuild visible tiles to match it.
+func _rebuild_tiles() -> void:
+	# The authored template is always the first tile, even if bind beats _ready.
+	if not _tiles.has(item_template):
+		_tiles.push_front(item_template)
+	var capacity := maxi(_inventory.grid_capacity, 1) if _inventory != null else 1
+	while _tiles.size() > capacity:
+		var extra: TextureRect = _tiles.pop_back()
+		extra.queue_free()
+	while _tiles.size() < capacity:
+		var tile := item_template.duplicate() as TextureRect
+		grid.add_child(tile)
+		_tiles.append(tile)
 
 
 func _get_drag_data(at_position: Vector2) -> Variant:
@@ -89,7 +103,7 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	if _inventory == null or item == null:
 		return false
 	var target := _target_at(global_position + at_position)
-	return not target.is_empty() and _inventory.can_move_item(item, target)
+	return not target.is_empty() and _can_move_to(item, target)
 
 
 func _drop_data(at_position: Vector2, data: Variant) -> void:
@@ -100,7 +114,25 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 		return
 	var target := _target_at(global_position + at_position)
 	if not target.is_empty():
-		_inventory.move_item(item, target)
+		_move_to(item, target)
+
+
+func _can_move_to(item: Item, target: Dictionary) -> bool:
+	match target.get("kind"):
+		"grid":
+			return _inventory.can_move_to_grid(item, int(target["index"]))
+		"equipment":
+			return _inventory.can_move_to_equipment(item, int(target["slot"]))
+	return false
+
+
+func _move_to(item: Item, target: Dictionary) -> bool:
+	match target.get("kind"):
+		"grid":
+			return _inventory.move_to_grid(item, int(target["index"]))
+		"equipment":
+			return _inventory.move_to_equipment(item, int(target["slot"]))
+	return false
 
 
 func _notification(what: int) -> void:
@@ -207,21 +239,3 @@ func _emit_hover(item: Item) -> void:
 		return
 	_hovered_item = item
 	item_hovered.emit(item)
-
-
-func _ignore_mouse(node: Node) -> void:
-	for child in node.get_children(true):
-		if child is Control:
-			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_ignore_mouse(child)
-
-
-func _neutral_texture(source: Texture2D) -> Texture2D:
-	var dimensions := Vector2i(48, 48)
-	if source != null:
-		dimensions = Vector2i(source.get_size())
-	dimensions.x = maxi(dimensions.x, 1)
-	dimensions.y = maxi(dimensions.y, 1)
-	var image := Image.create(dimensions.x, dimensions.y, false, Image.FORMAT_RGBA8)
-	image.fill(Color(1.0, 1.0, 1.0, 0.08))
-	return ImageTexture.create_from_image(image)

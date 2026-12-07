@@ -11,6 +11,13 @@ extends Node3D
 
 const ARM_RIGHT_BONE := &"arm-right"
 const AIM_POSE_YAW_DEGREES := 60.0
+## Bones the full-body fire clip must not take from locomotion.
+const FIRE_OVERLAY_EXCLUDED_BONES := ["root", "leg-left", "leg-right"]
+## Animation process order: higher priority runs later in the frame, so the aim
+## pose overrides locomotion and the fire overlay overrides the aim pose.
+const LOCOMOTION_PRIORITY := 0
+const AIM_PRIORITY := 1
+const FIRE_OVERLAY_PRIORITY := 2
 
 @export_category("Nodes")
 ## The imported model's AnimationPlayer. This reference is declared in
@@ -38,27 +45,69 @@ const AIM_POSE_YAW_DEGREES := 60.0
 @export_group("Animation")
 ## Crossfade duration between clips.
 @export var blend: float = 0.15
+## One-shot upper-body clip played per shot; it also animates the right arm.
+@export var fire_clip: StringName = &"holding-right-shoot"
+## Crossfade into and out of the fire overlay.
+@export var fire_blend: float = 0.05
+## Playback speed of the fire overlay.
+@export var fire_clip_speed: float = 1.0
 
 var _weapon_data: WeaponData
 var _weapon_model: Node3D
 var _weapon_visual: WeaponVisual
 var _arm_bone := -1
+## Upper-body-only fire player; runs after the imported locomotion player.
+var _fire_player: AnimationPlayer
+## Seconds left before the fixed aim pose may take the right arm back.
+var _fire_time_left := 0.0
 
 
 func _ready() -> void:
 	# Run after the AnimationPlayer so the aim pose can override this frame's bone pose.
-	process_priority = 1
+	process_priority = AIM_PRIORITY
 	if anim == null:
 		push_error("PlayerModel: assign the anim node export (see player_model.tscn).")
 		return
+	anim.process_priority = LOCOMOTION_PRIORITY
 	for clip: StringName in [&"idle", &"walk", &"sprint"]:
 		var a := anim.get_animation(clip)
 		if a != null:
 			a.loop_mode = Animation.LOOP_LINEAR
 	anim.play(&"idle")
+	_setup_fire_overlay()
 
 
-func _process(_delta: float) -> void:
+## The imported GLB ships a single full-body AnimationPlayer, so playing the fire
+## clip on it would stop the legs mid-stride. This second runtime player holds a
+## torso/head/arm-only copy and processes after the locomotion player, so it
+## overrides just the upper body while idle/walk/sprint keep running underneath.
+func _setup_fire_overlay() -> void:
+	var source := anim.get_animation(fire_clip)
+	if source == null:
+		push_warning("PlayerModel: fire_clip is missing from the imported animations.")
+		return
+	var filtered := source.duplicate(true) as Animation
+	filtered.loop_mode = Animation.LOOP_NONE
+	for i in range(filtered.get_track_count() - 1, -1, -1):
+		var bone := str(filtered.track_get_path(i)).get_slice(":", 1)
+		if bone in FIRE_OVERLAY_EXCLUDED_BONES:
+			filtered.remove_track(i)
+	_fire_player = AnimationPlayer.new()
+	_fire_player.name = "FireOverlay"
+	# Higher priority = later internal process = the overlay pose wins.
+	_fire_player.process_priority = FIRE_OVERLAY_PRIORITY
+	add_child(_fire_player)
+	_fire_player.root_node = NodePath("..")
+	var library := AnimationLibrary.new()
+	library.add_animation(fire_clip, filtered)
+	_fire_player.add_animation_library(&"", library)
+	_fire_player.animation_finished.connect(_on_fire_animation_finished)
+
+
+func _process(delta: float) -> void:
+	if _fire_time_left > 0.0:
+		_fire_time_left -= delta
+		return
 	if _weapon_data == null or _arm_bone < 0 or skeleton == null:
 		return
 	# Animation rewrites the bone each frame; apply the fixed one-handed aim pose.
@@ -88,7 +137,7 @@ func set_weapon(data: WeaponData) -> void:
 	model.scale = data.attachment_scale
 	_weapon_visual = model as WeaponVisual
 	if _weapon_visual != null:
-		_weapon_visual.configure_fire_audio(data)
+		_weapon_visual.configure(data)
 	else:
 		push_warning("PlayerModel: weapon model scene is not a WeaponVisual; fire effects are disabled.")
 	if skeleton != null:
@@ -100,6 +149,23 @@ func set_weapon(data: WeaponData) -> void:
 func play_fire_effects() -> void:
 	if _weapon_visual != null:
 		_weapon_visual.play_fire_effects()
+
+
+## Restarts the upper-body fire overlay. Locomotion keeps running underneath.
+func play_fire_animation() -> void:
+	if _fire_player == null:
+		return
+	_fire_player.stop()
+	_fire_player.play(fire_clip, fire_blend)
+	_fire_player.speed_scale = fire_clip_speed
+	_fire_time_left = maxf(_fire_player.current_animation_length / fire_clip_speed, fire_blend)
+
+
+## Ends the aim-pose suppression as soon as the clip completes. _fire_time_left
+## stays as a fallback for a clip that is stopped before finishing.
+func _on_fire_animation_finished(_anim_name: StringName) -> void:
+	_fire_time_left = 0.0
+	_fire_player.stop()
 
 
 func _restore_arm_pose() -> void:
