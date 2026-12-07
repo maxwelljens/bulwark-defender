@@ -1,3 +1,4 @@
+@icon("res://addons/at-icons/node3d/carnival_mask.svg")
 class_name VisionMask
 extends Node3D
 ## Presenter for the player vision cone.

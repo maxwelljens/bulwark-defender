@@ -1,3 +1,4 @@
+@icon("res://addons/at-icons/node3d/troll.svg")
 class_name Zombie
 extends CharacterBody3D
 ## First-pass zombie: senses the player, navigates to them, and plays a melee
@@ -35,6 +36,8 @@ const DEATH_CLEANUP_DELAY := 3.0
 @export var sound_effects: ZombieSoundEffects3D
 @export var head_hitbox: ZombieHitbox
 @export var hit_indicator: ZombieHitIndicator
+## Dissolves the corpse before the free. Null keeps the plain delayed free.
+@export var glow_dissolve: GlowDissolve
 
 @export_category("Tuning")
 @export var max_health: float = 100.0
@@ -176,6 +179,10 @@ func _die() -> void:
 	if hearing_area != null:
 		hearing_area.set_deferred(&"monitoring", false)
 	velocity = Vector3.ZERO
+	# The body stops calling move_and_slide, so get_real_velocity() keeps its
+	# last value and the stride tracker would keep emitting steps forever.
+	if footsteps != null:
+		footsteps.deactivate()
 	if anim != null:
 		anim.stop()
 		if anim.has_animation(&"die"):
@@ -184,7 +191,15 @@ func _die() -> void:
 		sound_effects.play_death()
 	if speech != null:
 		speech.play_event(ZombieSpeech3D.Event.DEATH)
-	get_tree().create_timer(DEATH_CLEANUP_DELAY).timeout.connect(queue_free)
+	get_tree().create_timer(DEATH_CLEANUP_DELAY).timeout.connect(_begin_cleanup)
+
+
+func _begin_cleanup() -> void:
+	if glow_dissolve == null:
+		queue_free()
+		return
+	glow_dissolve.finished.connect(queue_free, CONNECT_ONE_SHOT)
+	glow_dissolve.start()
 
 
 func _wander(delta: float) -> void:

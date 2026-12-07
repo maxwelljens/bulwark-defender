@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://cxw067rb6wcnx" path="res://shaders/outline.gdshader" id="1_a2dft"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_a2dft")
+shader_parameter/color = Color(0.2, 1, 0.25, 1)
+shader_parameter/size = 1.05

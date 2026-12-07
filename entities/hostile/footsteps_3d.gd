@@ -37,6 +37,12 @@ func _physics_process(delta: float) -> void:
 		_step()
 
 
+## Silences footsteps for good, for a body that will never step again.
+func deactivate() -> void:
+	set_physics_process(false)
+	stop()
+
+
 func _step() -> void:
 	var surface := _tracker.resolve_surface(body, fallback_surface)
 	var pool := surfaces.get(surface) as AudioStreamRandomizer

@@ -1,3 +1,4 @@
+@icon("res://addons/at-icons/node/field_of_view.svg")
 class_name PlayerVision
 extends Node
 ## Player-owned source for the vision cone.

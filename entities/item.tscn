@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="3_outline"]
 [ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="4_model"]
 [ext_resource type="Script" path="res://scripts/vision_gate.gd" id="5_gate"]
+[ext_resource type="ShaderMaterial" path="res://shaders/outline_orange.tres" id="6_outline_orange"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_item"]
 size = Vector3(0.17, 0.34, 0.91)
@@ -27,6 +28,7 @@ shape = SubResource("BoxShape3D_item")
 [node name="OccludedOutline" type="Node" parent="." unique_id=618668332 node_paths=PackedStringArray("target")]
 script = ExtResource("3_outline")
 target = NodePath("../Model")
+outline_material = ExtResource("6_outline_orange")
 
 [node name="VisionGate" type="Node3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("5_gate")

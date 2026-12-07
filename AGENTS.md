@@ -64,7 +64,7 @@ focused game.
 | `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot crosshair lock |
 | `entities/player/player_vision.gd` | `PlayerVision`: cursor-aim heading, eye-height physics ray fan, `VisionMask` updates, and lit-region gating of `VisionGate` entities |
 | `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
-| `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee presentation, damage and death |
+| `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee presentation, damage, death and death dissolve |
 | `entities/hostile/zombie_hitbox.gd` | Critical head hurtbox on the hostile_head layer, read by crosshair rays only |
 | `entities/hostile/footsteps_3d.gd` | Positional zombie footsteps: audio stream, surface pools and playback |
 | `entities/hostile/speech_3d.gd` / `sound_effects_3d.gd` | Chance/delay-gated zombie speech and combat sound effects |
@@ -79,7 +79,8 @@ focused game.
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, and native drag/drop |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
 | `ui/img/items/` | Item icon textures, currently `xm_90.png` |
-| `scripts/occluded_outline.gd` | Reusable occluded-only outline component |
+| `scripts/occluded_outline.gd` | Reusable occluded-only outline component; per-type colour via its `outline_material` export |
+| `scripts/glow_dissolve.gd` | `GlowDissolve`: death dissolve of a visual root via per-mesh `glow_dissolve.tres` overrides; emits `finished` |
 | `scripts/one_shot_effect_3d.gd` | `OneShotEffect3D` self-freeing root for transient effects |
 | `scripts/combat_contract.gd` | `CombatContract`: shared damage-target and critical-hitbox conventions |
 | `scripts/player_aim.gd` | `PlayerAim`: cursor-ray, aim-plane and aim-target geometry for player code |
@@ -88,7 +89,7 @@ focused game.
 | `scripts/visibility_polygon.gd` | `VisibilityPolygon`: ordered XZ ray-fan endpoints and `is_inside_fan`; physics timing and rendering left to callers |
 | `scripts/vision_gate.gd` | `VisionGate`: toggles an entity's visual root from the `vision_gated` group; rendering only |
 | `shaders/outline.gdshader` | Stencil/depth-tested inverted-hull outline |
-| `shaders/outline.tres` | Default outline material, color, and size |
+| `shaders/outline.tres` | Default red outline material and size; `outline_green.tres` and `outline_orange.tres` are colour variants |
 | `audio/footsteps/` | Footstep sample pools per surface |
 | `audio/shots/` | Weapon fire sample pools, currently `xm_90_fire.tres` |
 | `models/` | Imported GLB assets and their `.import` settings |
@@ -105,10 +106,10 @@ user's `addons/` exemption for style migrations such as replacing `$` lookups.
 
 Shared code in `scripts/` is either a `RefCounted` helper (`CombatContract`,
 `PlayerAim`, `SurfaceFootstepTracker`, `UIControlUtils`, `VisibilityPolygon`) or
-a reusable node component (`occluded_outline.gd`, `OneShotEffect3D`,
-`VisionGate`). Each opens with a file-level doc comment stating its
-responsibility and what it deliberately leaves to the caller; the footstep
-adapters, for example, keep their audio player and name
+a reusable node component (`occluded_outline.gd`, `GlowDissolve`,
+`OneShotEffect3D`, `VisionGate`). Each opens with a file-level doc comment
+stating its responsibility and what it deliberately leaves to the caller; the
+footstep adapters, for example, keep their audio player and name
 `SurfaceFootstepTracker` as the owner of cadence. Entity and UI scripts call
 these helpers rather than reimplementing the same geometry or bookkeeping.
 
@@ -314,8 +315,29 @@ is no reload.
   HUNTERs start aware.
 - Aware zombies navigate to the player, stop inside `attack_range`, and play
   `attack-melee-right`. The attack is presentation only: it deals no player
-  damage, health loss, or knockback. Death disables collision, sensors, and the
-  head hitbox, plays `die`, and frees after a short delay.
+  damage, health loss, or knockback.
+- Death disables collision, sensors and the head hitbox, zeroes velocity, plays
+  `die` with the death vocal and effects, and calls
+  `ZombieFootsteps3D.deactivate()` to stop stepping for good. The gate matters:
+  after death `move_and_slide()` never runs again, so
+  `CharacterBody3D.get_real_velocity()` freezes at its last walking value and
+  the stride tracker would keep emitting phantom steps. Speech and sound
+  effects need no gate; their call sites are already `dead`-gated and the death
+  vocal/sfx finish naturally.
+- The corpse lingers for `DEATH_CLEANUP_DELAY` (3 s), then `GlowDissolve`
+  dissolves the `ZombieModel` visual root and the zombie frees itself on
+  `finished`; without that export it frees when the delay expires.
+- `GlowDissolve` (`scripts/glow_dissolve.gd`) is reusable: `start()` gives every
+  mesh under `target` a duplicate of `shaders/glow_dissolve.tres` as
+  `material_override`, preserves the source material's albedo texture and
+  colour plus roughness/metallic (the vendored shader's optional
+  `albedo_texture` channel defaults to white; without it textured bodies
+  dissolved to flat grey), sizes `front_extent` to about half each mesh's local
+  AABB extent along the shader's `direction` (times 1.2), randomises `seed`,
+  then animates `dissolve_amount` 0→1 over `dissolve_duration` (default 1 s) and
+  emits `finished`. The override replaces `next_pass`, so no occluded outline
+  contour lingers on a dissolving body; the shared user-provided MIT shader
+  resource is never mutated.
 - `HeadAttachment` binds the external `head` bone and holds `HeadHitbox`, a
   `ZombieHitbox` with `critical = true` on layer 32 (hostile_head). It is
   collidable only by crosshair rays; projectiles do not touch it. Damage goes
@@ -412,7 +434,12 @@ It works for partially obstructed entities without per-frame raycasts.
 
 - Attach `scripts/occluded_outline.gd` to a child node of an entity.
 - Assign its exported **Target** to the entity's visual/model root.
-- `shaders/outline.tres` supplies the default appearance.
+- `shaders/outline.tres` supplies the default red appearance; the exported
+  `outline_material` selects a variant. `player_model.tscn` assigns
+  `shaders/outline_green.tres` (0.2, 1.0, 0.25), `item.tscn` assigns
+  `shaders/outline_orange.tres` (1.0, 0.55, 0.1), and zombies keep the red
+  default. The variants differ only in `shader_parameter/color`, so per-type
+  colour is a scene assignment rather than code.
 - The component finds descendant `MeshInstance3D` nodes, duplicates their
   materials, configures stencil writes, and appends the outline to their
   `next_pass` chains without mutating shared GLB materials.
@@ -545,6 +572,7 @@ godot --headless --path . --check-only --script res://entities/player/player_con
 godot --headless --path . --check-only --script res://entities/player/player_model.gd
 godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
+godot --headless --path . --check-only --script res://scripts/glow_dissolve.gd
 godot --headless --path . --check-only --script res://scripts/combat_contract.gd
 godot --headless --path . --check-only --script res://scripts/player_aim.gd
 godot --headless --path . --check-only --script res://scripts/surface_footstep_tracker.gd
@@ -593,7 +621,9 @@ above the dimming, that entities hide wherever the scene dims — behind walls
 inside the cone as well as outside it — and reappear as the cone sweeps. Nearby
 entities inside the always-visible radius should stay visible, and hidden
 zombies should still advance and attack. Damage numbers should face the camera,
-and the HUD stays undimmed.
+and the HUD stays undimmed. Also check that zombies stop stepping the moment
+they die, that corpses dissolve before freeing, and that occluded outlines read
+green for the player, orange for items and red for zombies.
 
 Parse-checking does not validate prose. Doc comments carry the behaviour
 contracts for shared modules, so keep each file-level `##` block naming the

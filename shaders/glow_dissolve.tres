@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ds36t7c3hp83v"]
+
+[ext_resource type="Shader" uid="uid://bv5nfvvtuvr2d" path="res://shaders/glow_dissolve.gdshader" id="1_7tlpi"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_7tlpi")
+shader_parameter/dissolve_amount = 0.5
+shader_parameter/direction = Vector3(0, 1, 0)
+shader_parameter/front_extent = 1.0
+shader_parameter/noise_amount = 0.35
+shader_parameter/noise_scale = 5.0
+shader_parameter/seed = 0.0
+shader_parameter/edge_width = 0.15
+shader_parameter/edge_color = Color(1, 0.45, 0.08, 1)
+shader_parameter/edge_energy = 2.5
+shader_parameter/albedo_color = Color(0.75, 0.75, 0.78, 1)
+shader_parameter/roughness = 0.55
+shader_parameter/metallic = 0.0
