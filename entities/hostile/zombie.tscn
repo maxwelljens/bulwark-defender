@@ -4,9 +4,15 @@
 [ext_resource type="PackedScene" uid="uid://c0ry4abhrvsmu" path="res://models/character-zombie.glb" id="1_fobxw"]
 [ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="2_i60gn"]
 [ext_resource type="Script" uid="uid://d2mcy3fd4wqnt" path="res://entities/hostile/speech_3d.gd" id="2_taa0w"]
+[ext_resource type="AudioStream" path="res://audio/footsteps/default.tres" id="3_qnjfl"]
 [ext_resource type="Script" uid="uid://vpfhkoot70o5" path="res://entities/hostile/sound_effects_3d.gd" id="3_stksj"]
+[ext_resource type="AudioStream" path="res://audio/footsteps/grass.tres" id="4_ji4ab"]
 [ext_resource type="Script" uid="uid://cf2rgob14hk0r" path="res://entities/hostile/zombie.gd" id="4_zombie"]
 [ext_resource type="Script" uid="uid://d3whw7bs21bbe" path="res://entities/hostile/zombie_hitbox.gd" id="5_hitbox"]
+[ext_resource type="AudioStream" path="res://audio/footsteps/tile.tres" id="5_trx35"]
+[ext_resource type="Script" uid="uid://b5yl7blrnapy5" path="res://scripts/vision_gate.gd" id="6_gate"]
+[ext_resource type="AudioStream" path="res://audio/footsteps/water.tres" id="6_mtstj"]
+[ext_resource type="AudioStream" path="res://audio/footsteps/wood.tres" id="7_2kyah"]
 [ext_resource type="FontFile" uid="uid://d0g2buue0j8ha" path="res://ui/fonts/russo_one/RussoOne-Regular.ttf" id="8_p31hj"]
 [ext_resource type="Script" uid="uid://bec8j27g633i1" path="res://entities/hostile/hit_indicator.gd" id="9_gkr24"]
 
@@ -74,6 +80,13 @@ debug_enabled = true
 [node name="Footsteps3D" type="AudioStreamPlayer3D" parent="." unique_id=453286294 node_paths=PackedStringArray("body")]
 script = ExtResource("1_aklss")
 body = NodePath("..")
+surfaces = Dictionary[StringName, AudioStreamRandomizer]({
+&"default": ExtResource("3_qnjfl"),
+&"grass": ExtResource("4_ji4ab"),
+&"tile": ExtResource("5_trx35"),
+&"water": ExtResource("6_mtstj"),
+&"wood": ExtResource("7_2kyah")
+})
 
 [node name="Speech3D" type="AudioStreamPlayer3D" parent="." unique_id=1634446411]
 script = ExtResource("2_taa0w")
@@ -107,6 +120,10 @@ shape = SubResource("CapsuleShape3D_fmu24")
 
 [node name="OccludedOutline" type="Node" parent="." unique_id=1749000357 node_paths=PackedStringArray("target")]
 script = ExtResource("2_i60gn")
+target = NodePath("../ZombieModel")
+
+[node name="VisionGate" type="Node3D" parent="." unique_id=1810082240 node_paths=PackedStringArray("target")]
+script = ExtResource("6_gate")
 target = NodePath("../ZombieModel")
 
 [node name="VisionArea" type="Area3D" parent="." unique_id=2015922101]

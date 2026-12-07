@@ -43,8 +43,9 @@ focused game.
 - **Main test scene:** `levels/test_level.tscn`.
 - The project currently has a working player controller, animated model,
   orthographic aerial camera, generated asset collision, occluded-entity
-  outlines, terrain-aware player footsteps, and a first-pass loot, inventory,
-  HUD, shooting, and weapon-effects flow.
+  outlines, terrain-aware player footsteps, a cursor-directed player vision
+  cone with fog-of-war dimming, and a first-pass loot, inventory, HUD,
+  shooting, and weapon-effects flow.
 - The asset pipeline was applied to **455 GLB assets** during initial setup.
   Revalidate after relevant changes rather than treating that count as a test.
 
@@ -53,7 +54,7 @@ focused game.
 | Path | Purpose |
 | --- | --- |
 | `project.godot` | Renderer, Jolt, input actions, plugin enablement, physics layer names |
-| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, and weapon nodes |
+| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, weapon, and vision nodes |
 | `entities/player/player_controller.gd` | Movement, mouse aim, and locomotion clip selection |
 | `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, facing, and weapon mounting |
 | `entities/player/player_model.tscn` | Imported soldier wrapper, occluded-outline component, and right-arm weapon socket |
@@ -61,7 +62,8 @@ focused game.
 | `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, and retained-item pickup/drop/move |
 | `entities/player/player_interaction.gd` | Hover raycast, pickup input, and active weapon synchronization |
 | `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot crosshair lock |
-| `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: impact damage, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
+| `entities/player/player_vision.gd` | `PlayerVision`: cursor-aim heading, eye-height physics ray fan, `VisionMask` updates, and lit-region gating of `VisionGate` entities |
+| `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
 | `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee presentation, damage and death |
 | `entities/hostile/zombie_hitbox.gd` | Critical head hurtbox on the hostile_head layer, read by crosshair rays only |
 | `entities/hostile/footsteps_3d.gd` | Positional zombie footsteps: audio stream, surface pools and playback |
@@ -71,6 +73,8 @@ focused game.
 | `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, stored weapon data, and shot presentation |
 | `data/items/` | Item definition resources, currently `xm_90.tres` |
 | `effects/weapons/` | Muzzle and ejection effect scenes |
+| `effects/vision/vision_mask.gd` / `vision_mask.tscn` | `VisionMask` presenter: debug fan, top-down mask `SubViewport`, world-XZ dimming quad |
+| `effects/vision/vision_dim.gdshader` | Depth-reconstructing world-XZ fog-of-war compositor |
 | `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, and crosshair |
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, and native drag/drop |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
@@ -81,6 +85,8 @@ focused game.
 | `scripts/player_aim.gd` | `PlayerAim`: cursor-ray, aim-plane and aim-target geometry for player code |
 | `scripts/surface_footstep_tracker.gd` | `SurfaceFootstepTracker`: stride cadence and floor-surface lookup shared by the footstep adapters |
 | `scripts/ui_control_utils.gd` | `UIControlUtils`: mouse-transparent Control subtrees and neutral empty-slot textures |
+| `scripts/visibility_polygon.gd` | `VisibilityPolygon`: ordered XZ ray-fan endpoints and `is_inside_fan`; physics timing and rendering left to callers |
+| `scripts/vision_gate.gd` | `VisionGate`: toggles an entity's visual root from the `vision_gated` group; rendering only |
 | `shaders/outline.gdshader` | Stencil/depth-tested inverted-hull outline |
 | `shaders/outline.tres` | Default outline material, color, and size |
 | `audio/footsteps/` | Footstep sample pools per surface |
@@ -98,13 +104,13 @@ third-party/editor tooling. Avoid changing them for project-code conventions.
 user's `addons/` exemption for style migrations such as replacing `$` lookups.
 
 Shared code in `scripts/` is either a `RefCounted` helper (`CombatContract`,
-`PlayerAim`, `SurfaceFootstepTracker`, `UIControlUtils`) or a reusable node
-component (`occluded_outline.gd`, `OneShotEffect3D`). Each opens with a
-file-level doc comment stating its responsibility and what it deliberately
-leaves to the caller; the footstep adapters, for example, keep their audio
-player and name `SurfaceFootstepTracker` as the owner of cadence. Entity and UI
-scripts call these helpers rather than reimplementing the same geometry or
-bookkeeping.
+`PlayerAim`, `SurfaceFootstepTracker`, `UIControlUtils`, `VisibilityPolygon`) or
+a reusable node component (`occluded_outline.gd`, `OneShotEffect3D`,
+`VisionGate`). Each opens with a file-level doc comment stating its
+responsibility and what it deliberately leaves to the caller; the footstep
+adapters, for example, keep their audio player and name
+`SurfaceFootstepTracker` as the owner of cadence. Entity and UI scripts call
+these helpers rather than reimplementing the same geometry or bookkeeping.
 
 ## GDScript and scene conventions
 
@@ -314,6 +320,11 @@ is no reload.
   `ZombieHitbox` with `critical = true` on layer 32 (hostile_head). It is
   collidable only by crosshair rays; projectiles do not touch it. Damage goes
   to the zombie body's `Zombie.take_damage(amount, critical)`.
+- `HitIndicator` (`entities/hostile/hit_indicator.gd`) pops the floating
+  damage number from `Zombie.take_damage`. It duplicates its `TextMesh` and
+  `StandardMaterial3D` per zombie and sets `BILLBOARD_ENABLED` on the copy so
+  numbers face the aerial camera; the authored shared material is never
+  mutated.
 - The three audio components export `AudioStreamRandomizer` pools only. No
   zombie audio assets exist yet; each method no-ops until a pool is assigned.
 
@@ -416,6 +427,113 @@ Automatic setup currently supports `BaseMaterial3D` materials. Custom base
 experimental, and shader changes require real rendered verification—headless
 resource checks alone cannot establish the visual result.
 
+## Player vision
+
+The player sees a cursor-directed cone; the world outside it, or behind a
+sight blocker, is dimmed. The lit fan is the 2.5D line-of-sight area: entities
+in dimmed areas are hidden with the scene while their gameplay keeps running.
+This is a **2.5D visibility fan plus a world-XZ fog-of-war mask**, not a stealth
+system.
+
+- Three responsibilities are separate: `VisibilityPolygon`
+  (`scripts/visibility_polygon.gd`) owns the ordered XZ ray fan and the
+  lit-region test over it; `PlayerVision` (`entities/player/player_vision.gd`)
+  supplies the eye, heading, margin and exclusions and runs the queries;
+  `VisionMask` (`effects/vision/`) owns the debug fan, the top-down mask
+  `SubViewport` and the dimming quad.
+- The cone heading follows the **instantaneous cursor aim** (twin-stick),
+  derived from `PlayerAim.plane_point` at the Player root's Y. The Player root
+  and its child camera never rotate for it; only the model turns.
+- `PlayerVision` queries in `_physics_process` and excludes the player RID. A
+  cursor sitting on the body keeps the previous polygon and gate state rather
+  than thrashing. Exports: `field_of_view_degrees` (110), `vision_range` (12),
+  `eye_height` (1.5, above the Player root), `ray_count` (128), `sight_margin`
+  (0.35), `blocker_mask`, and `hide_outside_sector` (default true; entity
+  gating below). `sight_margin` is passed to `VisibilityPolygon.calculate`, so
+  the same extended endpoints drive both the mask and the gates.
+- The fan is horizontal at eye height: `ray_count + 1` rays sweep the field of
+  view and stop at their first hit or the maximum-range point. It is a single
+  height band, so low cover can be seen over and vertical sight through
+  openings is approximate.
+- Sight blockers are **world + vehicle only** (numeric mask **3**). Items,
+  zombies and the critical head hitbox must never block sight; do not widen the
+  mask to every physics layer as a shortcut.
+- `VisionMask` renders the fan white-on-black through a fixed top-down
+  orthographic camera into a square 512×512 `SubViewport`. Only the camera's X
+  and Z follow the observer; its height belongs to `vision_mask.tscn`.
+  `mask_world_size` (default 32) is a **minimum** coverage: each update expands
+  it to the larger of that export and 2.2× the fan's furthest endpoint, so the
+  cone can never clip at the mask edge. `update_visibility` consumes endpoints
+  that `PlayerVision` already extended by `sight_margin`, which keeps obstacle
+  footprints inside the lit region and stops the mask edge shimmering across
+  obstacle pixels as the cone moves. The `SubViewport` must stay square — one
+  size drives both UV axes, and `VisionMask` logs a one-time error otherwise.
+  The mask texture is assigned at runtime in `_ready`, because a serialized
+  `ViewportTexture` does not survive scene reloads.
+- `VisionMask` also owns the world→UV mapping: in `_ready` it derives
+  `mask_axis_u` and `mask_axis_v` from the mask camera basis and pushes them as
+  shader uniforms. `vision_dim.gdshader` reconstructs each fragment's world XZ
+  from the depth buffer and projects it onto those axes,
+  `mask_uv = vec2(dot(rel, axis_u), dot(rel, axis_v)) / mask_world_size + 0.5`,
+  so the shader holds no orientation of its own and a mask-camera edit cannot
+  silently mirror the cone. `dim_strength` and `desaturation` are exported on
+  `VisionMask`.
+- Mask failure policy has one failure mode: degenerate or empty polygons keep
+  the previous fan instead of clearing the screen. A misconfigured `VisionMask`
+  (`fan_mesh` without an `ImmediateMesh`, `dim_quad` without a
+  `ShaderMaterial`) logs one error in `_ready` and then never updates.
+- `always_visible_radius` (2.5) is pushed as the `min_visible_radius` uniform:
+  a soft-edged disc around the observer in XZ that is never dimmed, so the
+  player is not darkened at the cone apex. It is evaluated only inside the
+  shader's `depth > 0` branch, so the disc cannot brighten the sky. Entity
+  gating reads the same export, keeping one radius for the disc and the gate
+  rule.
+- Draw ordering is a load-bearing invariant: the dim `ShaderMaterial` has
+  `render_priority = -128` (authored in `vision_mask.tscn`) so the dim pass
+  draws first in the transparent queue; occluded outline hulls and transparent
+  VFX then draw on top and stay bright. Raising that priority silently erases
+  the outlines.
+- The shader treats sky/far-plane depth as unseen. Because materials reading
+  `hint_screen_texture` are transparent-queue, transparent VFX (muzzle and
+  ejection effects) are not captured by the dimming pass and stay undimmed.
+- Entity gating is separate from dimming. `VisionGate`
+  (`scripts/vision_gate.gd`) joins the `vision_gated` group and flips only its
+  exported `target` visual subtree. `PlayerVision` drives every member from
+  `_update_gates` right after `mask.update_visibility`, using the same
+  endpoints, so gates and fan cannot disagree and are skipped together on a
+  degenerate aim tick. An entity is visible when `hide_outside_sector` is off,
+  when it is within `always_visible_radius` of the observer, or when
+  `VisibilityPolygon.is_inside_fan` finds its XZ position in the lit polygon
+  (one triangle per adjacent endpoint pair). That is the whole 2.5D
+  line-of-sight rule: entities hide where the scene dims — outside the cone and
+  in wall shadows inside it — and there are no separate rays. Hiding is
+  rendering only: physics, AI, navigation and audio keep running, so a hidden
+  zombie still advances and attacks. Carried loot stays hidden because the gate
+  toggles the model node while pickup hides the item root.
+- `zombie.tscn` targets `../ZombieModel` and `item.tscn` targets `../Model`,
+  the same roots their `OccludedOutline` uses.
+- Debug aids live on the `VisionMask` node: `show_debug_fan` draws the fan in
+  the world, and `show_mask_preview` adds a 256 px `TextureRect` of the raw
+  mask.
+- In `player.tscn`, the `VisionMask` instance and the `Vision` node are
+  appended after `Weapon`; `Vision` points at the Player body, the `Camera3D`
+  and `VisionMask` through its node exports.
+- The HUD is a `Control` drawn on the default 2D canvas, not in the 3D pass,
+  so the dimming shader cannot affect it.
+
+Known first-pass limits, kept as explicit non-goals:
+
+- No explored-area memory: only currently visible geometry is bright.
+- No corner-directed rays; the polygon cannot be sharper than uniform sampling
+  and the generated collision shapes.
+- No interaction, hover or pickup gating: loot outside the cone remains
+  reachable.
+- Entities whose position is in a dimmed area are fully hidden, models and
+  outlines included: full occlusion hides an entity entirely. A partially
+  visible entity whose position is lit still renders with its occluded outline.
+  Hiding zombies behind walls is intentional; hidden still does not mean idle.
+- Single height band only: no multi-storey, volumetric or per-floor visibility.
+
 ## Validation commands
 
 Run focused checks from the project root. Use timeouts for ad hoc integration
@@ -451,6 +569,12 @@ godot --headless --path . --check-only --script res://ui/hud.gd
 godot --headless --path . --check-only --script res://ui/inventory_window.gd
 godot --headless --path . --check-only --script res://ui/loot_description.gd
 
+# Parse-check player vision scripts.
+godot --headless --path . --check-only --script res://scripts/visibility_polygon.gd
+godot --headless --path . --check-only --script res://entities/player/player_vision.gd
+godot --headless --path . --check-only --script res://scripts/vision_gate.gd
+godot --headless --path . --check-only --script res://effects/vision/vision_mask.gd
+
 # Validate generated collision; exits nonzero on failures.
 godot --headless --path . --script res://addons/collision_generator/validate.gd
 ```
@@ -458,6 +582,18 @@ godot --headless --path . --script res://addons/collision_generator/validate.gd
 For shader work, also render an unobstructed, fully obstructed, and partially
 obstructed entity and inspect the results. A useful outline regression check
 is: no outline when visible, contour when hidden, and no filled silhouette.
+
+The player vision cone is in the same category: parse checks cover its scripts,
+but the fan registration, mask mapping, dimming and pass ordering only exist on
+rendered frames. Confirm with a playtest that the cone follows the cursor
+without rotating the Player root or camera, that walls dim the area behind
+them, that the player is never dimmed at the apex, and that obstacle edges do
+not shimmer as the cone moves. Check that outlines and transparent VFX draw
+above the dimming, that entities hide wherever the scene dims — behind walls
+inside the cone as well as outside it — and reappear as the cone sweeps. Nearby
+entities inside the always-visible radius should stay visible, and hidden
+zombies should still advance and attack. Damage numbers should face the camera,
+and the HUD stays undimmed.
 
 Parse-checking does not validate prose. Doc comments carry the behaviour
 contracts for shared modules, so keep each file-level `##` block naming the

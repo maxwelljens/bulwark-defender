@@ -36,11 +36,24 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-## Sets flight direction and the damage values for this shot.
+## Sets flight direction and the damage values for this shot, and points the
+## nose along the flight path.
+##
+## The projectile visual is authored nose-along root +X (the streak and trail
+## run toward -X), so this aims +X at the direction; without it the rigid body
+## would keep the scene's authored rotation for every shot.
 func launch(direction: Vector3, speed: float, hit_damage: float, crit_multiplier: float) -> void:
 	damage = hit_damage
 	critical_multiplier = crit_multiplier
-	linear_velocity = direction.normalized() * speed
+	var dir := direction.normalized()
+	linear_velocity = dir * speed
+	if dir.is_zero_approx():
+		return
+	# Orthonormal basis with +X along the flight direction and +Y as close to
+	# world up as the direction allows (a shot parallel to UP uses FORWARD).
+	var up := Vector3.FORWARD if absf(dir.dot(Vector3.UP)) > 0.999 else Vector3.UP
+	var z_axis := dir.cross(up).normalized()
+	global_transform = Transform3D(Basis(dir, z_axis.cross(dir), z_axis), global_position)
 
 
 func _on_body_entered(body: Node) -> void:

@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://d3j60xyismbnn" path="res://effects/vision/vision_mask.gd" id="1_mask"]
+[ext_resource type="Shader" uid="uid://c1xj17t35f02d" path="res://effects/vision/vision_dim.gdshader" id="2_dim"]
+
+[sub_resource type="Environment" id="Environment_mask"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+tonemap_mode = 0
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_fan"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fan"]
+shading_mode = 0
+cull_mode = 2
+albedo_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_debug"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_color = Color(1, 1, 1, 0.35)
+
+[sub_resource type="QuadMesh" id="QuadMesh_dim"]
+size = Vector2(2, 2)
+flip_faces = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dim"]
+render_priority = -128
+shader = ExtResource("2_dim")
+
+[node name="VisionMask" type="Node3D" node_paths=PackedStringArray("sub_viewport", "mask_camera", "fan_mesh", "debug_fan", "dim_quad")]
+script = ExtResource("1_mask")
+sub_viewport = NodePath("MaskViewport")
+mask_camera = NodePath("MaskViewport/MaskCamera")
+fan_mesh = NodePath("MaskViewport/FanMesh")
+debug_fan = NodePath("DebugFan")
+dim_quad = NodePath("DimQuad")
+
+[node name="MaskViewport" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = false
+size = Vector2i(512, 512)
+msaa_3d = 0
+render_target_update_mode = 4
+
+[node name="MaskWorldEnvironment" type="WorldEnvironment" parent="MaskViewport"]
+environment = SubResource("Environment_mask")
+
+[node name="MaskCamera" type="Camera3D" parent="MaskViewport"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 25, 0)
+current = true
+projection = 1
+size = 32.0
+
+[node name="FanMesh" type="MeshInstance3D" parent="MaskViewport"]
+cast_shadow = 0
+mesh = SubResource("ImmediateMesh_fan")
+material_override = SubResource("StandardMaterial3D_fan")
+
+[node name="DebugFan" type="MeshInstance3D" parent="."]
+top_level = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("ImmediateMesh_fan")
+material_override = SubResource("StandardMaterial3D_debug")
+
+[node name="DimQuad" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("QuadMesh_dim")
+material_override = SubResource("ShaderMaterial_dim")

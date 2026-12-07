@@ -22,6 +22,8 @@ func _ready() -> void:
 	_material = material_override as StandardMaterial3D
 	if _material != null:
 		_material = _material.duplicate() as StandardMaterial3D
+		# Particles draw the TextMesh per instance, so only the material can aim it at the camera.
+		_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		material_override = _material
 
 

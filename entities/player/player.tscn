@@ -7,12 +7,14 @@
 [ext_resource type="PackedScene" uid="uid://pskaey5bbn5a" path="res://entities/player/player_model.tscn" id="2_sglur"]
 [ext_resource type="PackedScene" uid="uid://dic36156i55hk" path="res://ui/hud.tscn" id="3_sglur"]
 [ext_resource type="Script" uid="uid://cgmawj3u4vtky" path="res://entities/player/player_weapon.gd" id="4_fx"]
+[ext_resource type="Script" uid="uid://bd2pi2vq01r00" path="res://entities/player/player_vision.gd" id="5_vision"]
+[ext_resource type="PackedScene" path="res://effects/vision/vision_mask.tscn" id="6_vmask"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fmu24"]
 radius = 0.2
 height = 0.8
 
-[node name="Player" type="CharacterBody3D" unique_id=1367222283 groups=["player"] node_paths=PackedStringArray("model", "camera")]
+[node name="Player" type="CharacterBody3D" unique_id=1367222283 node_paths=PackedStringArray("model", "camera") groups=["player"]]
 collision_layer = 4
 collision_mask = 19
 script = ExtResource("2_ctrl")
@@ -57,10 +59,19 @@ model = NodePath("../PlayerModel")
 inventory = NodePath("../Inventory")
 hud = NodePath("../HUD")
 
-[node name="Weapon" type="Node" parent="." node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud")]
+[node name="Weapon" type="Node" parent="." unique_id=217947083 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud")]
 script = ExtResource("4_fx")
 body = NodePath("..")
 camera = NodePath("../Camera3D")
 model = NodePath("../PlayerModel")
 inventory = NodePath("../Inventory")
 hud = NodePath("../HUD")
+
+[node name="VisionMask" parent="." unique_id=1819492486 instance=ExtResource("6_vmask")]
+visible = false
+
+[node name="Vision" type="Node" parent="." unique_id=1836672433 node_paths=PackedStringArray("body", "camera", "mask")]
+script = ExtResource("5_vision")
+body = NodePath("..")
+camera = NodePath("../Camera3D")
+mask = NodePath("../VisionMask")
