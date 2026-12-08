@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bcruy7i8frpyr"]
+
+[ext_resource type="Shader" uid="uid://ccrh4gl5ycxun" path="res://shaders/highlight.gdshader" id="1_tdt5j"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_tdt5j")
+shader_parameter/shine_color = Color(1, 1, 1, 1)
+shader_parameter/shine_speed = 2.000000095
+shader_parameter/shine_width = 0.10000000475
+shader_parameter/cycle_interval = 5.0000002375
+shader_parameter/angle_fade = 1.0
+shader_parameter/x_direction = 0.0
+shader_parameter/y_direction = 0.0
+shader_parameter/z_direction = 1.0

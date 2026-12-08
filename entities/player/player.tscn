@@ -24,6 +24,7 @@ camera = NodePath("Camera3D")
 [node name="PlayerFootsteps" type="AudioStreamPlayer" parent="." unique_id=472246624 node_paths=PackedStringArray("body")]
 volume_db = -8.0
 max_polyphony = 2
+bus = &"SFX"
 script = ExtResource("2_bls4j")
 body = NodePath("..")
 
@@ -44,12 +45,11 @@ shape = SubResource("CapsuleShape3D_fmu24")
 
 [node name="HUD" parent="." unique_id=647397456 instance=ExtResource("3_sglur")]
 
-[node name="DropOrigin" type="Node3D" parent="." unique_id=1173004822]
-
-[node name="Inventory" type="Node" parent="." unique_id=1173004821 node_paths=PackedStringArray("body", "drop_origin")]
+[node name="Inventory" type="Node" parent="." unique_id=1173004821 node_paths=PackedStringArray("body", "drop_origin", "model")]
 script = ExtResource("2_inv")
 body = NodePath("..")
-drop_origin = NodePath("../DropOrigin")
+drop_origin = NodePath("")
+model = NodePath("../PlayerModel")
 
 [node name="Interaction" type="Node" parent="." unique_id=1173004823 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud")]
 script = ExtResource("2_int")

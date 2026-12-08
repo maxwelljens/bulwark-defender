@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cunfp2djf2b1t"]
+
+[ext_resource type="Shader" uid="uid://blay11jhaaciy" path="res://shaders/fresnel_overlay.gdshader" id="1_eqj8w"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_eqj8w")
+shader_parameter/level = 1.0
+shader_parameter/emission_intensity = 1.0
+shader_parameter/fresnel_color = Color(1, 0, 0, 1)
+shader_parameter/fresnel_intensity = 0.800000038
+shader_parameter/fresnel_power = 1.0
+shader_parameter/rim_color = Color(0, 0, 0, 1)
+shader_parameter/rim_size = 0.0
+shader_parameter/rim_intensity = 0.0
+shader_parameter/rim_start = 0.0
+shader_parameter/rim_end = 0.0

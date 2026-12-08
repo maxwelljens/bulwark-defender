@@ -98,3 +98,10 @@ func _update_animation() -> void:
 	elif desired == &"sprint":
 		speed_scale = clampf(horiz / sprint_speed, 0.6, 1.4)
 	model.play_clip(desired, speed_scale)
+
+
+## Duck-typed CombatContract damage entry point. Health is not implemented
+## yet, so damage is ignored and only hit-flash feedback plays; zombies call
+## this when a melee strike lands. Future health plugs in here.
+func take_damage(_amount: float, _critical: bool = false) -> void:
+	model.pulse_hit_flash()

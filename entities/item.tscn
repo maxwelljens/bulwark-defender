@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="4_model"]
 [ext_resource type="Script" path="res://scripts/vision_gate.gd" id="5_gate"]
 [ext_resource type="ShaderMaterial" path="res://shaders/outline_orange.tres" id="6_outline_orange"]
+[ext_resource type="Script" path="res://scripts/gleam_overlay.gd" id="7_gleam"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_item"]
 size = Vector3(0.17, 0.34, 0.91)
@@ -32,4 +33,8 @@ outline_material = ExtResource("6_outline_orange")
 
 [node name="VisionGate" type="Node3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("5_gate")
+target = NodePath("../Model")
+
+[node name="GleamOverlay" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("7_gleam")
 target = NodePath("../Model")

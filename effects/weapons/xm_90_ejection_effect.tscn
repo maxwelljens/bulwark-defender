@@ -3,6 +3,9 @@
 [ext_resource type="Script" uid="uid://b5bbt4iwfeij1" path="res://scripts/one_shot_effect_3d.gd" id="1_hdqhm"]
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_2c4be"]
+use_rotation_3d = true
+rotation_3d_min = Vector3(0, 0, 0)
+rotation_3d_max = Vector3(122, 122, 122)
 direction = Vector3(1, 1.2, 0)
 spread = 15.0
 initial_velocity_min = 2.0
@@ -10,7 +13,7 @@ initial_velocity_max = 3.0
 angular_velocity_min = -360.0
 angular_velocity_max = 360.0
 collision_mode = 1
-collision_friction = 0.0
+collision_friction = 0.5
 collision_bounce = 0.2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7qgw5"]
@@ -30,7 +33,7 @@ lifetime = 1.2
 [node name="Casings" type="GPUParticles3D" parent="." unique_id=744382359]
 emitting = false
 amount = 1
-lifetime = 0.9
+lifetime = 60.0
 one_shot = true
 explosiveness = 1.0
 collision_base_size = 0.05

@@ -27,6 +27,7 @@
 [ext_resource type="AudioStream" uid="uid://cfbg5d6or2jur" path="res://audio/zombie/attack2.ogg" id="18_ux85t"]
 [ext_resource type="AudioStream" uid="uid://c55jkjs42ikjv" path="res://audio/hits/shot1.ogg" id="19_46r85"]
 [ext_resource type="AudioStream" uid="uid://7mofnm2bfm3s" path="res://audio/hits/shot2.ogg" id="20_fug5f"]
+[ext_resource type="Script" uid="uid://bk1ndss1vaija" path="res://scripts/hit_flash.gd" id="21_hitflash"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vp4bf"]
 random_pitch = 1.0594631
@@ -65,7 +66,7 @@ stream_0/stream = ExtResource("19_46r85")
 stream_1/stream = ExtResource("20_fug5f")
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_head"]
-radius = 0.3
+radius = 0.2
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fmu24"]
 radius = 0.2
@@ -105,7 +106,7 @@ text = "99"
 font = ExtResource("8_p31hj")
 font_size = 44
 
-[node name="Zombie" type="CharacterBody3D" unique_id=1639779671 node_paths=PackedStringArray("agent", "anim", "vision_area", "hearing_area", "hearing_shape", "footsteps", "speech", "sound_effects", "head_hitbox", "hit_indicator", "glow_dissolve") groups=["zombies"]]
+[node name="Zombie" type="CharacterBody3D" unique_id=1639779671 node_paths=PackedStringArray("agent", "anim", "vision_area", "hearing_area", "hearing_shape", "footsteps", "speech", "sound_effects", "head_hitbox", "hit_indicator", "glow_dissolve", "hit_flash") groups=["zombies"]]
 collision_layer = 16
 collision_mask = 19
 script = ExtResource("4_zombie")
@@ -120,6 +121,8 @@ sound_effects = NodePath("SoundEffects3D")
 head_hitbox = NodePath("HeadAttachment/HeadHitbox")
 hit_indicator = NodePath("HitIndicator")
 glow_dissolve = NodePath("GlowDissolve")
+hit_flash = NodePath("HitFlash")
+metadata/impact_surface = "flesh"
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=2038221000]
 path_desired_distance = 0.25
@@ -127,6 +130,7 @@ target_desired_distance = 0.5
 
 [node name="Footsteps3D" type="AudioStreamPlayer3D" parent="." unique_id=453286294 node_paths=PackedStringArray("body")]
 unit_size = 3.0
+bus = &"SFX"
 script = ExtResource("1_aklss")
 body = NodePath("..")
 surfaces = Dictionary[StringName, AudioStreamRandomizer]({
@@ -140,6 +144,7 @@ surfaces = Dictionary[StringName, AudioStreamRandomizer]({
 [node name="Speech3D" type="AudioStreamPlayer3D" parent="." unique_id=1634446411]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 unit_size = 2.0
+bus = &"Voice"
 script = ExtResource("2_taa0w")
 spotted = SubResource("AudioStreamRandomizer_vp4bf")
 attack = SubResource("AudioStreamRandomizer_fmu24")
@@ -149,6 +154,7 @@ death = SubResource("AudioStreamRandomizer_nn6yw")
 [node name="SoundEffects3D" type="AudioStreamPlayer3D" parent="." unique_id=1173646218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 unit_size = 5.0
+bus = &"SFX"
 script = ExtResource("3_stksj")
 attack = SubResource("AudioStreamRandomizer_nmiht")
 hit = SubResource("AudioStreamRandomizer_hthr4")
@@ -216,3 +222,8 @@ one_shot = true
 process_material = SubResource("ParticleProcessMaterial_nn6yw")
 draw_pass_1 = SubResource("TextMesh_fmu24")
 script = ExtResource("9_gkr24")
+
+[node name="HitFlash" type="Node3D" parent="." unique_id=1811049041 node_paths=PackedStringArray("target")]
+script = ExtResource("21_hitflash")
+target = NodePath("../ZombieModel")
+flash_duration = 0.1

@@ -1,4 +1,4 @@
-@icon("res://addons/at-icons/node3d/carnival_mask.svg")
+@icon("res://addons/at-icons/node3d/boolean_exclude.svg")
 class_name VisionGate
 extends Node3D
 ## Shows or hides an entity's visual subtree while the player's vision sector

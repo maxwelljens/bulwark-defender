@@ -21,10 +21,22 @@ const WEIGHT_EPSILON := 0.001
 @export var max_weight: float = 25.0
 
 @export_group("Nodes")
-## Player body, used for the world-drop fallback direction and parent.
+## Player body, used as the world-drop parent fallback.
 @export var body: CharacterBody3D
-## Origin the player drops items in front of.
+## Release point for thrown drops; items leave it with throw velocity.
 @export var drop_origin: Node3D
+## Visual model, the throw direction source (twin-stick facing).
+@export var model: PlayerModel
+
+@export_category("Tuning")
+
+@export_group("Throw")
+## Initial speed along the player's facing, in m/s; tune by feel.
+@export var throw_speed: float = 5.0
+## Upward launch speed added to a throw, in m/s; tune by feel.
+@export var throw_up_speed: float = 2.0
+## Spin magnitude of a dropped item, in rad/s; tune by feel.
+@export var throw_spin: float = 6.0
 
 var _grid: Array[Item] = []
 var _primary: Item
@@ -225,9 +237,24 @@ func _release_to_world(item: Item) -> void:
 	elif body != null:
 		origin = body.global_transform
 
+	# Uncarry before writing transform/velocity: restored physics would
+	# otherwise reset them.
 	item.reparent(parent)
-	item.global_position = origin.origin - origin.basis.z * 0.75 + Vector3.UP * 0.5
 	item.set_carried(false)
+	item.global_position = origin.origin
+	item.linear_velocity = _throw_facing(origin) * throw_speed + Vector3.UP * throw_up_speed
+	var spin := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
+	if spin.length_squared() > 0.0:
+		item.angular_velocity = spin.normalized() * throw_spin
+
+
+## Throw direction: the visual's facing, else the release point's flattened -Z.
+func _throw_facing(origin: Transform3D) -> Vector3:
+	if model != null:
+		return model.facing_direction()
+	var fallback := -origin.basis.z
+	fallback.y = 0.0
+	return fallback.normalized() if fallback.length_squared() > 1e-6 else Vector3.FORWARD
 
 
 func _get_equipped(slot: int) -> Item:

@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://43crmx8krdbo" path="res://effects/weapons/xm_90_ejection_effect.tscn" id="6_ejection"]
 [ext_resource type="Script" uid="uid://dfnbjus5almdh" path="res://data/schema/weapon_data.gd" id="6_kb3dd"]
 [ext_resource type="AudioStream" uid="uid://brc6bgids0vua" path="res://audio/shots/xm_90_fire.tres" id="7_fire"]
-[ext_resource type="PackedScene" path="res://entities/projectiles/projectile.tscn" id="8_projectile"]
+[ext_resource type="PackedScene" uid="uid://dyaakxtnvt5v6" path="res://entities/projectiles/projectile.tscn" id="8_projectile"]
 
 [resource]
 script = ExtResource("6_kb3dd")

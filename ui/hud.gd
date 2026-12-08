@@ -21,6 +21,8 @@ extends Control
 
 var _inventory: PlayerInventory
 var _world_hovered: Item
+## A hovered crate or other interactable: tints the crosshair, never a tooltip.
+var _world_interactable := false
 var _ui_hovered: Item
 var _loot_item: Item
 var _equipment_placeholder: Texture2D
@@ -73,10 +75,14 @@ func bind_inventory(inventory: PlayerInventory) -> void:
 	_update_crosshair()
 
 
-func set_world_hovered(item: Item) -> void:
+## Sets the world hover: an item shows its tooltip, an interactable (crate) only
+## tints the crosshair, so it is passed alongside a null item.
+func set_world_hovered(item: Item, interactable := false) -> void:
 	if inventory_window.visible:
 		item = null
+		interactable = false
 	_world_hovered = item
+	_world_interactable = interactable
 	_sync_loot()
 	_update_crosshair()
 
@@ -125,7 +131,7 @@ func _refresh_equipment() -> void:
 		current_equipment_icon.texture = _equipment_placeholder
 		current_equipment_ammo.text = ""
 		return
-	current_equipment_name.text = data.display_name
+	current_equipment_name.text = data.name_text()
 	current_equipment_icon.texture = data.icon if data.icon != null else _equipment_placeholder
 	if data is WeaponData:
 		current_equipment_ammo.text = "%d / %d" % [maxi(weapon.rounds_in_magazine, 0), data.magazine_size]
@@ -134,7 +140,7 @@ func _refresh_equipment() -> void:
 
 
 func _update_crosshair() -> void:
-	if _ui_hovered != null or _world_hovered != null:
+	if _ui_hovered != null or _world_hovered != null or _world_interactable:
 		crosshair.modulate = hover_color
 		return
 	var weapon: Item = _inventory.get_active_weapon() if _inventory != null else null

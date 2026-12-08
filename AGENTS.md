@@ -45,7 +45,8 @@ focused game.
   orthographic aerial camera, generated asset collision, occluded-entity
   outlines, terrain-aware player footsteps, a cursor-directed player vision
   cone with fog-of-war dimming, and a first-pass loot, inventory, HUD,
-  shooting, and weapon-effects flow.
+  shooting, weapon-effects and per-surface impact flow, with CSV-backed
+  Polish/English localization.
 - The asset pipeline was applied to **455 GLB assets** during initial setup.
   Revalidate after relevant changes rather than treating that count as a test.
 
@@ -63,26 +64,34 @@ focused game.
 | `entities/player/player_interaction.gd` | Hover raycast, pickup input, and active weapon synchronization |
 | `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot crosshair lock |
 | `entities/player/player_vision.gd` | `PlayerVision`: cursor-aim heading, eye-height physics ray fan, `VisionMask` updates, and lit-region gating of `VisionGate` entities |
-| `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
+| `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, per-surface `impact_surface` presentation, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
 | `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee presentation, damage, death and death dissolve |
 | `entities/hostile/zombie_hitbox.gd` | Critical head hurtbox on the hostile_head layer, read by crosshair rays only |
 | `entities/hostile/footsteps_3d.gd` | Positional zombie footsteps: audio stream, surface pools and playback |
 | `entities/hostile/speech_3d.gd` / `sound_effects_3d.gd` | Chance/delay-gated zombie speech and combat sound effects |
 | `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` and retains magazine state |
+| `entities/crate.gd` / `entities/crate.tscn` | Interactable loot crate: variant model, lid animation, ballistic item deploy, `_roll_loot` extension point |
 | `data/schema/item_data.gd` / `weapon_data.gd` | Data-driven item and firearm definitions |
+| `data/schema/impact_data.gd` | `ImpactData`: per-surface projectile effect and sound definition |
 | `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, stored weapon data, and shot presentation |
 | `data/items/` | Item definition resources, currently `xm_90.tres` |
 | `effects/weapons/` | Muzzle and ejection effect scenes |
+| `effects/impacts/` | Placeholder per-surface impact effect scenes (`OneShotEffect3D` roots) |
 | `effects/vision/vision_mask.gd` / `vision_mask.tscn` | `VisionMask` presenter: debug fan, top-down mask `SubViewport`, world-XZ dimming quad |
 | `effects/vision/vision_dim.gdshader` | Depth-reconstructing world-XZ fog-of-war compositor |
 | `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, and crosshair |
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, and native drag/drop |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
 | `ui/img/items/` | Item icon textures, currently `xm_90.png` |
+| `locale/lang.csv` | Translation keys and `pl`/`en` text; imported as `lang.*.translation` |
 | `scripts/occluded_outline.gd` | Reusable occluded-only outline component; per-type colour via its `outline_material` export |
 | `scripts/glow_dissolve.gd` | `GlowDissolve`: death dissolve of a visual root via per-mesh `glow_dissolve.tres` overrides; emits `finished` |
+| `scripts/hit_flash.gd` | `HitFlash`: red fresnel pulse on damage, inserted at the head of each mesh's `next_pass` chain |
+| `scripts/gleam_overlay.gd` | `GleamOverlay`: persistent TIME-animated gleam for interactables, inserted the same way |
 | `scripts/one_shot_effect_3d.gd` | `OneShotEffect3D` self-freeing root for transient effects |
 | `scripts/combat_contract.gd` | `CombatContract`: shared damage-target and critical-hitbox conventions |
+| `scripts/locale_text.gd` | `LocaleText`: locale-aware number text via the `DECIMAL_SEPARATOR` CSV row |
+| `scripts/material_chain.gd` | `MaterialChain`: head-inserts per-surface overlays into duplicated `next_pass` chains, leaving outlines at the tail; owns teardown cleanup (`clear_installed`) |
 | `scripts/player_aim.gd` | `PlayerAim`: cursor-ray, aim-plane and aim-target geometry for player code |
 | `scripts/surface_footstep_tracker.gd` | `SurfaceFootstepTracker`: stride cadence and floor-surface lookup shared by the footstep adapters |
 | `scripts/ui_control_utils.gd` | `UIControlUtils`: mouse-transparent Control subtrees and neutral empty-slot textures |
@@ -90,8 +99,11 @@ focused game.
 | `scripts/vision_gate.gd` | `VisionGate`: toggles an entity's visual root from the `vision_gated` group; rendering only |
 | `shaders/outline.gdshader` | Stencil/depth-tested inverted-hull outline |
 | `shaders/outline.tres` | Default red outline material and size; `outline_green.tres` and `outline_orange.tres` are colour variants |
+| `shaders/fresnel_overlay.gdshader` / `fresnel_overlay.tres` | Red fresnel hit-flash overlay; the `level` uniform is the pulse dial |
+| `shaders/highlight.gdshader` / `highlight.tres` | TIME-animated gleam overlay for interactables |
 | `audio/footsteps/` | Footstep sample pools per surface |
 | `audio/shots/` | Weapon fire sample pools, currently `xm_90_fire.tres` |
+| `audio/hits/` | Impact sound pools; currently `flesh_impact.tres` |
 | `models/` | Imported GLB assets and their `.import` settings |
 | `models/weapons/` | `WeaponVisual` wrappers around imported weapon GLBs, currently `xm_90_visual.tscn` |
 | `levels/test_level.tscn` | Current integration/test level |
@@ -105,8 +117,9 @@ third-party/editor tooling. Avoid changing them for project-code conventions.
 user's `addons/` exemption for style migrations such as replacing `$` lookups.
 
 Shared code in `scripts/` is either a `RefCounted` helper (`CombatContract`,
-`PlayerAim`, `SurfaceFootstepTracker`, `UIControlUtils`, `VisibilityPolygon`) or
-a reusable node component (`occluded_outline.gd`, `GlowDissolve`,
+`LocaleText`, `MaterialChain`, `PlayerAim`, `SurfaceFootstepTracker`,
+`UIControlUtils`, `VisibilityPolygon`) or a reusable node component
+(`occluded_outline.gd`, `GlowDissolve`, `HitFlash`, `GleamOverlay`,
 `OneShotEffect3D`, `VisionGate`). Each opens with a file-level doc comment
 stating its responsibility and what it deliberately leaves to the caller; the
 footstep adapters, for example, keep their audio player and name
@@ -201,8 +214,19 @@ Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
   state such as `rounds_in_magazine`.
 - Item nodes are retained, never copied or recreated. Pickup reparents the
   existing `Item` into `PlayerInventory`; moving between grid and equipment only
-  changes tracking; drop returns the same node to the world. Magazine state
-  therefore survives pickup, storage, equipping, and dropping.
+  changes tracking; drop returns the same node to the world, thrown from
+  `DropOrigin` rather than placed there. Magazine state therefore survives
+  pickup, storage, equipping, and dropping.
+- `PlayerInventory._release_to_world` treats `DropOrigin` as the release
+  point: it restores physics, positions the item there, then sets
+  `linear_velocity = facing * throw_speed + UP * throw_up_speed` plus a random
+  spin scaled by `throw_spin`. The exports `throw_speed` (5.0),
+  `throw_up_speed` (2.0) and `throw_spin` (6.0) sit under a "Throw" group for
+  feel tuning. Facing comes from `PlayerModel.facing_direction()` — world XZ
+  forward with `forward_yaw_offset` removed from the model yaw — wired through
+  the inventory's `model` export. There is no placement raycast, so a release
+  hugging geometry can still start inside a wall; the velocity usually frees
+  it.
 - `PlayerInventory.grid_capacity` (default **16**, i.e. 4x4) is authoritative:
   it bounds storage, valid drop tiles and the inventory window's tile count.
   `max_weight` defaults to **25 kg**. One item occupies one tile: there is no
@@ -213,9 +237,10 @@ Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
   actually moved; the UI asks the inventory to validate and perform each move
   instead of deciding it from internal state.
 - **Tab** toggles the inventory without pausing. **E** picks up the hovered
-  item. A second **E** within 0.3 s picks up the nearest item within 2.5 m when
-  the sequence began with nothing hovered; a hovered item still takes priority.
-  **1** and **2** switch between primary and secondary weapons.
+  item or opens a hovered crate. A second **E** within 0.3 s picks up the
+  nearest item within 2.5 m when the sequence began with nothing hovered; a
+  hovered target still takes priority. **1** and **2** switch between primary
+  and secondary weapons.
 - The inventory window uses Godot's native drag-and-drop. It rebuilds its tiles
   from `grid_capacity` when bound to an inventory, duplicating the authored
   first tile, so the visible grid follows the data instead of a hardcoded
@@ -224,11 +249,13 @@ Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
   the panel keeps it.
 - The loot tooltip follows the cursor (damped and clamped to the viewport) and
   shows icon, rarity, type, description, and weight for the hovered world or
-  inventory item. The camera's item-only hover ray can see through geometry,
-  but hover feedback and pickup both require a clear player-to-item ray against
-  world and vehicle obstacles. Occluded outlines remain visible independently;
-  blocked items show no tooltip or yellow crosshair. Double-tap chooses the
-  nearest reachable item. Range checks apply to both hover and pickup.
+  inventory item. The camera's hover ray — items and anything with `interact()`
+  — can see through geometry, but item hover feedback, pickup and crate
+  opening all require a clear player-to-target ray against world and vehicle
+  obstacles. Occluded outlines remain visible independently; blocked items show
+  no tooltip or yellow crosshair. A hovered crate tints the crosshair yellow
+  but shows no tooltip. Double-tap chooses the nearest reachable item. Range
+  checks apply to hover, pickup and crates.
 - `InventoryWindow` and `LootDescription` share `UIControlUtils`:
   `ignore_mouse()` makes a panel's Control descendants mouse-transparent so the
   panel is the only drag source and drop target, and `neutral_texture()` builds
@@ -302,6 +329,71 @@ is no reload.
   zombie, so a shot stopped by an obstacle deals no damage. There is still no
   reload.
 
+### Impact effects
+
+Projectile hit presentation is data-driven per surface.
+
+- `Projectile` (`entities/projectiles/projectile.tscn`) holds
+  `impacts: Array[ImpactData]`; there is no generic `impact_effect_scene`.
+  `ImpactData` (`data/schema/impact_data.gd`) pairs a `surface` `StringName`
+  with an `effect_scene`, a `sound` (`AudioStreamRandomizer` pools are valid)
+  and `volume_db`.
+- The touched collider, or any parent of it, supplies the surface through
+  `impact_surface` metadata — the same parent walk as `footstep_surface` — and
+  an untagged body resolves to `default`. The entry matching that name wins,
+  otherwise the `default` entry, otherwise nothing plays.
+- The effect scene spawns at the impact point and the sound plays through a
+  transient world-parented `AudioStreamPlayer3D` (`max_polyphony = 1`, freed on
+  `finished`), so both outlive the freed projectile. A null scene or sound
+  simply skips that part.
+- `entities/hostile/zombie.tscn` sets `impact_surface = "flesh"` on its root;
+  `levels/test_level.tscn` sets `"concrete"` on `NavigationRegion3D/Geometry`,
+  which covers every imported wall and prop beneath it through the parent walk.
+  The projectile authors entries for `default`, `concrete`, `flesh`, `wood` and
+  `metal`.
+- `effects/impacts/` holds placeholder scenes — dust puff, concrete shatter,
+  blood splat, wood splinter, metal sparks — all `OneShotEffect3D` roots and
+  meant to be replaced. Only `audio/hits/flesh_impact.tres` exists, reusing
+  `kick1`/`kick2`; the `default`, `concrete`, `wood` and `metal` sound slots are
+  unassigned and silent until assets are provided.
+- Adding `impact_surface` metadata needs no collision profiles, generated nodes
+  or physics layers.
+
+## Loot crates
+
+`entities/crate.gd` / `crate.tscn` is a `StaticBody3D` loot container that
+opens once through the duck-typed `interact()`: it plays the GLB's `open` lid
+clip and `OpenSound`, then delivers the loot **sequentially** — every
+`deploy_delay` (0.6 s) it restarts `SmokeEffect`, plays `DeploySound` and
+launches one item, until the variant count is reached. States run CLOSED →
+OPENING → EMPTY, and a second `interact()` is a no-op.
+
+- `crate_type` (`CrateType` SMALL/MEDIUM/LARGE) appends the matching variant
+  model under `CrateModel`: `crate-small.glb`, `crate-medium.glb` and
+  `crate-wide.glb` (the largest available). It deploys 1, 2 or 3 XM-90 items
+  from a point above the model's AABB, launched across a 220° horizontal arc
+  centred on the crate's front (-Z) at 1.5–3.5 m/s with 3–4 m/s upward and
+  slight spin; rotate the crate instance to aim the arc, and set
+  `deploy_arc_degrees = 360` for a full circle.
+- `_roll_loot(count)` is the single extension point for future weighted loot
+  tables; today it always returns `data/items/xm_90.tres`.
+- The crate's `StaticBody3D` collides on layer **9** (world + item) so the item
+  hover ray finds it while it still blocks movement and shots. Generated
+  collision for the crate GLBs is suppressed by the `crate-*` profile (see
+  Collision generation).
+- Hover uses `_raycast_interactable`: the ray accepts items or anything with
+  `interact()`. **E** picks up an `items`-group node, otherwise calls
+  `interact()`. Range and a clear player-to-target ray apply to crates too;
+  `_has_line_of_sight` excludes the target's own RID because crates share the
+  world layer. Line of sight targets the accepted cursor hit point, not the
+  crate root: a root resting on the floor makes the player-to-target ray end
+  on the floor and report a block, a pitfall for any interactable whose origin
+  sits on a surface. Tooltips remain item-only, but a hovered crate tints the
+  crosshair yellow like a hovered item.
+- Crates carry a `GleamOverlay` (target `CrateModel`, last child per the
+  teardown-order rule) that `interact()` turns off, and are deliberately **not**
+  `VisionGate`d: like other world geometry they stay visible outside the cone.
+
 ## Zombies
 
 - `entities/hostile/zombie.tscn` is a `CharacterBody3D` in the `zombies` group
@@ -315,7 +407,9 @@ is no reload.
   HUNTERs start aware.
 - Aware zombies navigate to the player, stop inside `attack_range`, and play
   `attack-melee-right`. The attack is presentation only: it deals no player
-  damage, health loss, or knockback.
+  damage, health loss, or knockback, but it calls the player's
+  `take_damage(0.0)` purely so the hit flash plays. Future health plugs into
+  that entry point.
 - Death disables collision, sensors and the head hitbox, zeroes velocity, plays
   `die` with the death vocal and effects, and calls
   `ZombieFootsteps3D.deactivate()` to stop stepping for good. The gate matters:
@@ -374,6 +468,10 @@ assigned, so zombie steps are silent.
   roots, where the query hits the generated child `StaticBody3D` but the
   authored metadata sits on the root.
 - A missing or unknown surface falls back to `default`.
+- `impact_surface` follows the same collider-or-parent lookup for projectile
+  presentation (see Impact effects). It is independent of `footstep_surface`,
+  so one collider can carry both; values in use are `default`, `concrete`,
+  `flesh`, `wood` and `metal`.
 - `levels/test_level.tscn` currently sets `metadata/footstep_surface =
   "default"` on `Geometry/Block`; floors without metadata use the fallback.
 - Adding surface metadata needs no new collision profiles, generated nodes, or
@@ -406,7 +504,7 @@ Profiles:
 - `trimesh`: concave collision for corners, ramps, stairs, and openings;
   static geometry only under Jolt.
 - `convex`: vehicles and the default prop fallback.
-- `none`: characters, weapons, bullets, and VFX.
+- `none`: characters, weapons, bullets, interactables, and VFX.
 
 Generated structure is normally a `CollisionBody` (`StaticBody3D`) with a
 `CollisionShape` below each applicable `MeshInstance3D`. Nodes marked
@@ -426,6 +524,11 @@ Physics layers currently in use (names match `project.godot`):
 Changing `collision_profiles.json` does not update already-imported assets by
 itself; reimport the affected assets and rerun validation.
 
+The `crate-*` rule was added for the loot crates: their generated layer-1
+collision blocked the crate's own line-of-sight ray, so only the scene's
+`StaticBody3D` collides. The three crate GLBs were reimported after that
+profile edit.
+
 ## Occluded-entity outlines
 
 The current first-pass solution for seeing entities behind walls is an
@@ -442,7 +545,11 @@ It works for partially obstructed entities without per-frame raycasts.
   colour is a scene assignment rather than code.
 - The component finds descendant `MeshInstance3D` nodes, duplicates their
   materials, configures stencil writes, and appends the outline to their
-  `next_pass` chains without mutating shared GLB materials.
+  `next_pass` chains without mutating shared GLB materials. The first scan is
+  deferred one idle frame, and a mesh added under the target later triggers one
+  more coalesced rescan (`SceneTree.node_added` plus a dirty flag, filtered by
+  `MaterialChain.is_mesh_under`); each mesh is prepared once, so rescans never
+  stack a second outline link.
 - Base materials write the stencil on both depth pass and depth failure. This
   masks the entity interior; the expanded hull's inverted depth test leaves
   only the obstructed contour.
@@ -453,6 +560,75 @@ Automatic setup currently supports `BaseMaterial3D` materials. Custom base
 `ShaderMaterial`s are skipped with a warning. Godot 4.7 labels stencil support
 experimental, and shader changes require real rendered verification—headless
 resource checks alone cannot establish the visual result.
+
+## Hit feedback and interactable gleam
+
+Two composable overlays share one chain-insertion helper. `HitFlash` pulses red
+when an entity takes damage; `GleamOverlay` gives interactables a permanent,
+TIME-animated shine.
+
+- `MaterialChain.insert_overlay(root, overlay)` (`scripts/material_chain.gd`)
+  duplicates each mesh material under `root` — the same walk
+  `occluded_outline.gd` uses — and inserts a per-surface `overlay.duplicate()`
+  at the **head** of its `next_pass` chain, recording each installation for
+  teardown. Shared imported GLB materials are never mutated. A non-empty `tag`
+  is stamped as `chain_tag` metadata on each copy, and that metadata survives
+  `Material.duplicate()`.
+- Chain identity is not stable: `OccludedOutline` duplicates every `next_pass`
+  link it finds, so the objects `insert_overlay` returned can be orphaned while
+  the rendered chain moves on. A caller animating a uniform must resolve the
+  live links with `MaterialChain.live_tagged(entry, tag)` and write through
+  those, never through the returned objects. A crate's gleam once kept
+  rendering after `set_enabled(false)` for exactly this reason.
+- Chain order is the invariant: overlays insert at the head and
+  `OccludedOutline` appends the outline at the tail, so the outline draws last
+  and survives any initialisation order. Composable effects must never use
+  `material_override`, which replaces the whole chain and removes the outline.
+  `GlowDissolve` is the deliberate exception: it is terminal, so it replaces
+  the chain and lets no outline linger on a dissolving body.
+- Teardown invariant: per-instance surface overrides must be detached before
+  their owner is freed. The overlay components and `OccludedOutline` call
+  `MaterialChain.clear_installed()` from `NOTIFICATION_PREDELETE`, which
+  restores the replaced `material_override` or nulls the surface slot it
+  installed; the helper checks each recorded mesh for validity before casting,
+  so a mesh freed first raises no `Trying to cast a freed object` error. The
+  components must therefore be deleted **before** their target
+  meshes; Godot deletes children last-to-first, so they sit after the visual
+  root in scene child order (verified in `zombie.tscn`, `item.tscn` and
+  `player_model.tscn`).
+- Breaking that order re-opens a per-free rendering-server error block
+  (`Parameter "material" is null`): log spam, not a crash. The engine-side root
+  is a Godot teardown-ordering issue — surface-override members die before the
+  visual instance, and a set `material_override` stops the engine registering
+  surface materials as renderer dependencies, so both layers are queried after
+  destruction.
+- `HitFlash` (`scripts/hit_flash.gd`) inserts `shaders/fresnel_overlay.tres`
+  per surface and writes the current pulse level through the live tagged links
+  (0 when idle). `pulse()` snaps the shader's `level` uniform to 1 and fades it
+  back to 0 over `flash_duration` (0.25 s): instant on, fade out. Rendering
+  only; triggering stays with callers.
+- `Zombie.take_damage` pulses the zombie's flash. On the player,
+  `PlayerModel.pulse_hit_flash()` is the scene API and the Player root script's
+  `take_damage(amount, critical)` is the duck-typed `CombatContract` entry
+  point: it ignores damage (health is not implemented) and only plays the
+  flash. A zombie's melee calls it with `0.0` as pure hit feedback, so future
+  health plugs into that method instead of the attack.
+- `GleamOverlay` (`scripts/gleam_overlay.gd`) inserts
+  `shaders/highlight.tres` the same way and lets the shader animate from
+  `TIME`, so there is no per-frame code. It is wired on `item.tscn` targeting
+  `../Model` and on `crate.tscn`; a crate calls `set_enabled(false)` when it
+  opens, which zeroes the `shine_color` alpha on the live tagged gleam links
+  and `set_enabled(true)` restores it. Nothing is unlinked, so the outline
+  chain survives.
+- Both components defer their first scan one idle frame after `_ready`, so a
+  parent that builds its visual subtree in its own `_ready` (such as `Item`)
+  is covered and `OccludedOutline` has already appended its outline. Meshes
+  added under the target later trigger one more coalesced rescan through
+  `SceneTree.node_added`; `MaterialChain.insert_overlay` skips meshes already
+  installed, so rescans do not stack overlays. `HitFlash` rewrites the current
+  pulse level on rescan, so a mid-pulse rescan does not blank existing meshes.
+  A mesh whose `mesh` resource is swapped at runtime is not re-processed:
+  tracking keys on the `MeshInstance3D`.
 
 ## Player vision
 
@@ -561,6 +737,42 @@ Known first-pass limits, kept as explicit non-goals:
   Hiding zombies behind walls is intentional; hidden still does not mean idle.
 - Single height band only: no multi-storey, volumetric or per-floor visibility.
 
+## Localization
+
+All displayed text is translated at the display site: labels, rarity and type
+names go through `tr()`, item names and descriptions use the keyed lookups
+below, and numbers use `LocaleText`. `locale/lang.csv` (columns `keys,pl,en`)
+is imported as `lang.pl.translation` and `lang.en.translation` and registered
+under `[internationalization]` in `project.godot`, with
+`locale/fallback="en"`. `locale/test="pl"` makes editor runs use Polish, so the
+HUD and tooltip are Polish there by default, while an exported build follows
+the OS locale.
+
+- Key families: `RARITY_*` (one per `ItemData.Rarity` tier, via
+  `RARITY_KEYS`), `TYPE_ITEM`, `WEIGHT`, `UI_WEIGHT_METER`, `UI_WEIGHT_LINE`,
+  `UNIT_KG`, `DECIMAL_SEPARATOR`, and the per-value `W_CALIBER_*` rows.
+- Item text resolves as `<PREFIX>_NAME_<ID>` and `<PREFIX>_DESC_<ID>`:
+  `ItemData.key_prefix()` is `I`, `WeaponData.key_prefix()` is `W`, and `<ID>`
+  is the display name uppercased with spaces, hyphens and dots removed —
+  `XM-90` becomes `W_DESC_XM90`. A missing row falls back to the authored
+  `.tres` text, so item definitions are never edited for display; each display
+  site translates.
+- Number text goes through `LocaleText.number(value, decimals)`
+  (`scripts/locale_text.gd`): `String.num()` with the decimal point swapped for
+  the `DECIMAL_SEPARATOR` CSV row (pl `,`, en `.`). `TextServer.format_number()`
+  is a passthrough on this build (measured), so the CSV separator is the
+  reliable mechanism; Polish shows `4,0` and `6,5`.
+- Units and weight lines are translation keys with named placeholders —
+  `UNIT_KG`; `UI_WEIGHT_LINE` with `{label}`, `{value}` and `{unit}`;
+  `UI_WEIGHT_METER` with `{value}`, `{capacity}` and `{unit}` — so translators
+  can reorder a line. Calibre is translated through
+  `WeaponData.caliber_text()`, resolving `W_CALIBER_<ID>` (`6,5 mm` pl /
+  `6.5mm` en) and falling back to the authored `.tres` value.
+- Known gaps, deliberate for now: `LocaleText.number` does no thousands
+  grouping (fine for weights), item `_NAME_` rows remain optional so names stay
+  untranslated until added, and a new calibre needs a `W_CALIBER_` row or its
+  `.tres` text shows through.
+
 ## Validation commands
 
 Run focused checks from the project root. Use timeouts for ad hoc integration
@@ -573,7 +785,11 @@ godot --headless --path . --check-only --script res://entities/player/player_mod
 godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
 godot --headless --path . --check-only --script res://scripts/glow_dissolve.gd
+godot --headless --path . --check-only --script res://scripts/material_chain.gd
+godot --headless --path . --check-only --script res://scripts/hit_flash.gd
+godot --headless --path . --check-only --script res://scripts/gleam_overlay.gd
 godot --headless --path . --check-only --script res://scripts/combat_contract.gd
+godot --headless --path . --check-only --script res://scripts/locale_text.gd
 godot --headless --path . --check-only --script res://scripts/player_aim.gd
 godot --headless --path . --check-only --script res://scripts/surface_footstep_tracker.gd
 godot --headless --path . --check-only --script res://scripts/ui_control_utils.gd
@@ -581,8 +797,10 @@ godot --headless --path . --check-only --script res://scripts/ui_control_utils.g
 # Parse-check item, inventory, HUD, and weapon-effect scripts.
 godot --headless --path . --check-only --script res://data/schema/item_data.gd
 godot --headless --path . --check-only --script res://data/schema/weapon_data.gd
+godot --headless --path . --check-only --script res://data/schema/impact_data.gd
 godot --headless --path . --check-only --script res://entities/weapon_visual.gd
 godot --headless --path . --check-only --script res://entities/item.gd
+godot --headless --path . --check-only --script res://entities/crate.gd
 godot --headless --path . --check-only --script res://entities/player/player_inventory.gd
 godot --headless --path . --check-only --script res://entities/player/player_interaction.gd
 godot --headless --path . --check-only --script res://entities/player/player_weapon.gd
@@ -623,7 +841,21 @@ entities inside the always-visible radius should stay visible, and hidden
 zombies should still advance and attack. Damage numbers should face the camera,
 and the HUD stays undimmed. Also check that zombies stop stepping the moment
 they die, that corpses dissolve before freeing, and that occluded outlines read
-green for the player, orange for items and red for zombies.
+green for the player, orange for items and red for zombies. Hit flashes should
+tint zombies and the player red while the outline still draws behind obstacles,
+and items should show the gleam alongside their orange outline. Thrown drops
+should arc and spin toward the cursor facing, and crates should open with the
+lid clip, smoke and ballistic gleaming items — 1, 2 or 3 by variant. The
+crate's outline and gleam should appear on its runtime-appended model, a
+hoverable crate should tint the crosshair yellow, and one **E** should open it;
+after opening the gleam should stop (confirm by rendered pixel counts), and
+`set_enabled(true)` should restore it. Items should then deploy one at a time,
+each with its own smoke puff. Impacts
+should read per surface — blood on zombies, dust on concrete, the default puff
+on untagged geometry — and sound slots without an asset should stay silent.
+With the Polish locale active (editor runs use `locale/test = "pl"`; exported
+builds follow the OS locale), the HUD, tooltip and item text should render in
+Polish.
 
 Parse-checking does not validate prose. Doc comments carry the behaviour
 contracts for shared modules, so keep each file-level `##` block naming the
@@ -634,6 +866,10 @@ Godot may print benign teardown noise such as `resources still in use at
 exit`, `ObjectDB instances leaked`, or `Pages in use exist at exit` in headless
 probe runs. Do not confuse those with parse errors or failed assertions, and
 do not ignore actual `SCRIPT ERROR` output.
+
+`Parameter "material" is null` is not in that benign set: freeing corpses or
+items should print none, and a block of them means the overlay teardown
+invariant was violated.
 
 ## Working with the user's live editor
 

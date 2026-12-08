@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://b5bbt4iwfeij1" path="res://scripts/one_shot_effect_3d.gd" id="1_effect"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_wood"]
+direction = Vector3(0, 1, 0)
+spread = 75.0
+initial_velocity_min = 2.0
+initial_velocity_max = 4.5
+gravity = Vector3(0, -9.8, 0)
+angular_velocity_min = -540.0
+angular_velocity_max = 540.0
+scale_min = 0.6
+scale_max = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.35, 0.24, 0.13, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_wood"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(0.02, 0.02, 0.1)
+
+[node name="WoodSplinter" type="Node3D" node_paths=PackedStringArray("particle_nodes")]
+script = ExtResource("1_effect")
+particle_nodes = [NodePath("Burst")]
+lifetime = 1.0
+
+[node name="Burst" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 12
+lifetime = 0.7
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-4, -4, -4, 8, 8, 8)
+process_material = SubResource("ParticleProcessMaterial_wood")
+draw_pass_1 = SubResource("BoxMesh_wood")

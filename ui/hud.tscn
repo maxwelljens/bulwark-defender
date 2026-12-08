@@ -1,11 +1,27 @@
 [gd_scene format=3 uid="uid://dic36156i55hk"]
 
-[ext_resource type="Theme" uid="uid://dnqw4hntkc13m" path="res://ui/hud_theme.tres" id="1_rbyyf"]
+[ext_resource type="Theme" uid="uid://dnqw4hntkc13m" path="res://ui/main_theme.tres" id="1_rbyyf"]
 [ext_resource type="Script" uid="uid://ulf8rb4c7jcs" path="res://ui/hud.gd" id="2_hud"]
 [ext_resource type="Script" uid="uid://c24hx08kaqqh" path="res://ui/inventory_window.gd" id="3_inv"]
 [ext_resource type="PackedScene" uid="uid://dtp13alivpgvm" path="res://ui/loot_description.tscn" id="4_loot"]
+[ext_resource type="Texture2D" uid="uid://dcb8dworg8k64" path="res://ui/img/windows/extra/double/bar_shadow_square_outline_small_square.png" id="4_q43x7"]
 [ext_resource type="Texture2D" uid="uid://rog66f7e8g3o" path="res://ui/img/crosshair.png" id="5_cross"]
 [ext_resource type="Texture2D" uid="uid://ckepao44lvlhq" path="res://ui/img/crosshair_locked.png" id="6_crosslocked"]
+[ext_resource type="Theme" uid="uid://cskwk3tavs7ro" path="res://ui/panel_a.tres" id="6_srpbi"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_11ing"]
+texture = ExtResource("4_q43x7")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="Theme" id="Theme_lsmgg"]
+PanelContainer/styles/panel = SubResource("StyleBoxTexture_11ing")
+RichTextLabel/colors/default_color = Color(0.92156863, 0.85882354, 0.69803923, 1)
+RichTextLabel/colors/font_outline_color = Color(0.15686275, 0.15686275, 0.15686275, 1)
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_276te"]
 size = Vector2(128, 64)
@@ -15,9 +31,6 @@ size = Vector2(128, 64)
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_fmu24"]
 size = Vector2(64, 64)
-
-[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_rbyyf"]
-size = Vector2(48, 48)
 
 [node name="HUD" type="Control" unique_id=647397456 node_paths=PackedStringArray("current_equipment_name", "current_equipment_icon", "current_equipment_ammo", "inventory_window", "loot_description", "crosshair")]
 layout_mode = 3
@@ -47,8 +60,9 @@ offset_top = -146.0
 offset_right = 188.0
 offset_bottom = -15.0
 grow_vertical = 0
+theme = SubResource("Theme_lsmgg")
 
-[node name="MarginContainer" type="MarginContainer" parent="CurrentEquipment" unique_id=1532181272]
+[node name="MarginContainer" type="MarginContainer" parent="CurrentEquipment" unique_id=1444504252]
 layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CurrentEquipment/MarginContainer" unique_id=1199708692]
@@ -58,6 +72,7 @@ layout_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 text = "---"
+scroll_active = false
 
 [node name="HBoxContainer" type="HBoxContainer" parent="CurrentEquipment/MarginContainer/VBoxContainer" unique_id=1814180016]
 layout_mode = 2
@@ -72,6 +87,7 @@ stretch_mode = 2
 [node name="AmmoCount" type="RichTextLabel" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=81924629]
 layout_mode = 2
 size_flags_horizontal = 3
+scroll_active = false
 
 [node name="InventoryWindow" type="PanelContainer" parent="." unique_id=906308565 node_paths=PackedStringArray("grid", "item_template", "primary_row", "primary_icon", "primary_name", "primary_type", "secondary_row", "secondary_icon", "secondary_name", "secondary_type", "vest_icon", "backpack_icon", "weight_label", "weight_meter")]
 layout_mode = 1
@@ -185,11 +201,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 columns = 4
 
-[node name="Item" type="TextureRect" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/InventoryGrid" unique_id=1363530988]
+[node name="Item" type="Panel" parent="InventoryWindow/MarginContainer/VBoxContainer/TopPortion/InventoryGrid" unique_id=1674000777]
+custom_minimum_size = Vector2(48, 48)
 custom_maximum_size = Vector2(48, 48)
 layout_mode = 2
-texture = SubResource("PlaceholderTexture2D_rbyyf")
-stretch_mode = 5
+theme = ExtResource("6_srpbi")
 
 [node name="HSeparator" type="HSeparator" parent="InventoryWindow/MarginContainer/VBoxContainer" unique_id=833355871]
 layout_mode = 2
@@ -212,7 +228,7 @@ show_percentage = false
 custom_maximum_size = Vector2(350, -1)
 layout_mode = 0
 offset_right = 350.0
-offset_bottom = 150.0
+offset_bottom = 202.0
 
 [node name="Crosshair" type="TextureRect" parent="." unique_id=1765440763]
 custom_minimum_size = Vector2(32, 32)

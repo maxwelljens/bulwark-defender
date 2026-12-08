@@ -10,12 +10,16 @@ signal item_hovered(item: Item)
 
 const PREVIEW_ALPHA := 0.8
 const EMPTY_TILE_SIZE := Vector2i(48, 48)
+## Icon inset inside a tile panel, so the panel backdrop stays visible around it.
+const ICON_MARGIN := 4.0
 
 @export_category("Nodes")
-## GridContainer that holds the tile TextureRects; columns stay as authored.
+## GridContainer that holds the tile panels; columns stay as authored.
 @export var grid: GridContainer
 ## First tile in the grid, also the template for the remaining capacity tiles.
-@export var item_template: TextureRect
+## The panel is only the backdrop: the item icon renders as an inset child
+## layer that this script attaches.
+@export var item_template: Panel
 @export var primary_row: Control
 @export var primary_icon: TextureRect
 @export var primary_name: RichTextLabel
@@ -31,9 +35,12 @@ const EMPTY_TILE_SIZE := Vector2i(48, 48)
 
 var _inventory: PlayerInventory
 var _grid_items: Array[Item] = []
-var _tiles: Array[TextureRect] = []
+var _tiles: Array[Panel] = []
 var _dragged_item: Item
 var _hovered_item: Item
+## Neutral placeholder shown in empty grid slots; the shipped tile panels carry
+## no texture of their own to size it from.
+var _empty_tile: Texture2D = UIControlUtils.neutral_texture(null, EMPTY_TILE_SIZE)
 
 
 func _ready() -> void:
@@ -41,9 +48,9 @@ func _ready() -> void:
 		push_error("InventoryWindow: assign the grid and item template exports.")
 		set_process(false)
 		return
-	for icon: TextureRect in [primary_icon, secondary_icon, vest_icon, backpack_icon, item_template]:
+	for icon: TextureRect in [primary_icon, secondary_icon, vest_icon, backpack_icon]:
 		icon.set_meta(&"empty_texture", UIControlUtils.neutral_texture(icon.texture, EMPTY_TILE_SIZE))
-	_tiles.append(item_template)
+	_rebuild_tiles()
 	UIControlUtils.ignore_mouse(self)
 	_refresh()
 
@@ -73,10 +80,10 @@ func _rebuild_tiles() -> void:
 		_tiles.push_front(item_template)
 	var capacity := maxi(_inventory.grid_capacity, 1) if _inventory != null else 1
 	while _tiles.size() > capacity:
-		var extra: TextureRect = _tiles.pop_back()
+		var extra: Panel = _tiles.pop_back()
 		extra.queue_free()
 	while _tiles.size() < capacity:
-		var tile := item_template.duplicate() as TextureRect
+		var tile := item_template.duplicate() as Panel
 		grid.add_child(tile)
 		_tiles.append(tile)
 
@@ -88,7 +95,7 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	var preview := TextureRect.new()
 	preview.texture = item.data.icon
 	if preview.texture == null:
-		preview.texture = item_template.get_meta(&"empty_texture") as Texture2D
+		preview.texture = _empty_tile
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.modulate.a = PREVIEW_ALPHA
 	set_drag_preview(preview)
@@ -158,14 +165,18 @@ func _refresh() -> void:
 		_grid_items = _inventory.get_stored_items()
 	for i in _tiles.size():
 		var data := _data_of(_item_in_grid(i))
-		_set_icon(_tiles[i], data.icon if data != null else null)
+		_set_icon(_tile_icon(_tiles[i]), data.icon if data != null else null)
 	_refresh_equipped(ItemData.EquipmentSlot.PRIMARY, primary_icon, primary_name, primary_type)
 	_refresh_equipped(ItemData.EquipmentSlot.SECONDARY, secondary_icon, secondary_name, secondary_type)
 	_refresh_gear(ItemData.EquipmentSlot.VEST, vest_icon)
 	_refresh_gear(ItemData.EquipmentSlot.BACKPACK, backpack_icon)
 	var total := _inventory.get_total_weight() if _inventory != null else 0.0
 	var capacity := _inventory.max_weight if _inventory != null else 0.0
-	weight_label.text = "%.1f / %.1f kg" % [total, capacity]
+	weight_label.text = tr("UI_WEIGHT_METER").format({
+		"value": LocaleText.number(total),
+		"capacity": LocaleText.number(capacity),
+		"unit": tr("UNIT_KG"),
+	})
 	weight_meter.max_value = capacity
 	weight_meter.value = total
 
@@ -173,7 +184,7 @@ func _refresh() -> void:
 func _refresh_equipped(slot: ItemData.EquipmentSlot, icon: TextureRect, name_label: RichTextLabel, type_label: RichTextLabel) -> void:
 	var data := _equipped_data(slot)
 	_set_icon(icon, data.icon if data != null else null)
-	name_label.text = data.display_name if data != null else ""
+	name_label.text = data.name_text() if data != null else ""
 	type_label.text = data.type_label() if data != null else ""
 
 
@@ -183,7 +194,27 @@ func _refresh_gear(slot: ItemData.EquipmentSlot, icon: TextureRect) -> void:
 
 
 func _set_icon(icon: TextureRect, texture: Texture2D) -> void:
-	icon.texture = texture if texture != null else icon.get_meta(&"empty_texture") as Texture2D
+	icon.texture = texture if texture != null else icon.get_meta(&"empty_texture", _empty_tile) as Texture2D
+
+
+## The tile's icon layer: the authored TextureRect child when there is one,
+## otherwise created inset by ICON_MARGIN so the panel backdrop shows around it.
+func _tile_icon(tile: Panel) -> TextureRect:
+	for child in tile.get_children():
+		if child is TextureRect:
+			return child as TextureRect
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = ICON_MARGIN
+	icon.offset_top = ICON_MARGIN
+	icon.offset_right = -ICON_MARGIN
+	icon.offset_bottom = -ICON_MARGIN
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(icon)
+	return icon
 
 
 func _item_at(point: Vector2) -> Item:

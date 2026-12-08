@@ -28,6 +28,8 @@ const FIRE_OVERLAY_PRIORITY := 2
 @export var skeleton: Skeleton3D
 ## Hand attachment point; set_weapon() instantiates weapon models below it.
 @export var weapon_socket: Node3D
+## Damage feedback overlay on the character meshes.
+@export var hit_flash: HitFlash
 
 @export_category("Character")
 ## Yaw offset from the model's native facing to Godot's forward (-Z).
@@ -151,6 +153,13 @@ func play_fire_effects() -> void:
 		_weapon_visual.play_fire_effects()
 
 
+## Plays the character's damage feedback. The controller calls this instead of
+## reaching into this packed scene's HitFlash node.
+func pulse_hit_flash() -> void:
+	if hit_flash != null:
+		hit_flash.pulse()
+
+
 ## Restarts the upper-body fire overlay. Locomotion keeps running underneath.
 func play_fire_animation() -> void:
 	if _fire_player == null:
@@ -182,6 +191,15 @@ func play_clip(clip: StringName, speed_scale: float = 1.0) -> void:
 	if anim.current_animation != clip:
 		anim.play(clip, blend)
 	anim.speed_scale = speed_scale
+
+
+## World-space unit XZ direction the visual currently faces (toward the cursor).
+## Subtracts forward_yaw_offset: rotation.y targets the model's native facing,
+## which is offset from Godot's forward (-Z).
+func facing_direction() -> Vector3:
+	var dir := Basis(Vector3.UP, global_rotation.y - forward_yaw_offset) * Vector3.FORWARD
+	dir.y = 0.0
+	return dir.normalized()
 
 
 ## Smoothly turns the model to face a world-space point (yaw only).

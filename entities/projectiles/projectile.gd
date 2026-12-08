@@ -8,12 +8,20 @@ extends RigidBody3D
 ## critical hit is authorised at impact by the firing code through
 ## critical_check, based on the cursor being over the head, and the projectile
 ## must still physically reach the zombie for any damage at all.
+##
+## Impact presentation is data-driven per surface: the touched collider or any
+## ancestor carries "impact_surface" metadata (the `footstep_surface`
+## convention), and the matching ImpactData supplies the effect and sound.
 
 @export_category("Tuning")
 ## Seconds before an unspent projectile frees itself.
 @export var max_lifetime: float = 4.0
-## Optional scene spawned at the impact point.
-@export var impact_effect_scene: PackedScene
+
+@export_category("Impacts")
+## Presentation keyed by the hit collider's "impact_surface" metadata, read
+## from the collider or any parent and defaulting to &"default". Values used
+## here: default, concrete, flesh, wood, metal.
+@export var impacts: Array[ImpactData]
 
 ## Values copied from the firing WeaponData by launch().
 var damage: float = 20.0
@@ -68,9 +76,58 @@ func _on_body_entered(body: Node) -> void:
 			damage * (critical_multiplier if critical else 1.0),
 			critical,
 		)
-	if impact_effect_scene != null:
-		var effect := impact_effect_scene.instantiate() as Node3D
-		if effect != null:
-			get_tree().current_scene.add_child(effect)
-			effect.global_position = global_position
+	_play_impact(body)
 	queue_free()
+
+
+## Spawns the effect and sound for the surface named by the touched body's
+## "impact_surface" metadata, falling back to &"default".
+func _play_impact(body: Node) -> void:
+	var data := _resolve_impact(_surface_of(body))
+	if data == null:
+		return
+	var tree := get_tree()
+	if tree == null:
+		return
+	# World-parented so the effect outlives this freed projectile.
+	var parent: Node = tree.current_scene
+	if parent == null:
+		parent = tree.root
+	if data.effect_scene != null:
+		var effect := data.effect_scene.instantiate() as Node3D
+		if effect != null:
+			parent.add_child(effect)
+			effect.global_position = global_position
+	if data.sound != null:
+		var voice := AudioStreamPlayer3D.new()
+		voice.stream = data.sound
+		voice.volume_db = data.volume_db
+		voice.max_polyphony = 1
+		parent.add_child(voice)
+		voice.global_position = global_position
+		voice.finished.connect(voice.queue_free)
+		voice.play()
+
+
+## Surface name of the hit body or its nearest ancestor carrying
+## "impact_surface" metadata, else &"default".
+static func _surface_of(body: Node) -> StringName:
+	var node := body
+	while node != null:
+		if node.has_meta(&"impact_surface"):
+			return StringName(node.get_meta(&"impact_surface"))
+		node = node.get_parent()
+	return &"default"
+
+
+## The entry for surface, else the &"default" entry, else null.
+func _resolve_impact(surface: StringName) -> ImpactData:
+	var fallback: ImpactData
+	for data in impacts:
+		if data == null:
+			continue
+		if data.surface == surface:
+			return data
+		if data.surface == &"default":
+			fallback = data
+	return fallback

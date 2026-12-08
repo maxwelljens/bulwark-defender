@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://b07elmckdodl5" path="res://entities/item.tscn" id="9_ly3hx"]
 [ext_resource type="PackedScene" uid="uid://fh1soxge8psm" path="res://entities/player/player.tscn" id="10_4n8tn"]
 [ext_resource type="PackedScene" uid="uid://bqlhvdwfdy0cl" path="res://entities/hostile/zombie.tscn" id="10_wkb0e"]
+[ext_resource type="PackedScene" uid="uid://cq4blbu8fuv66" path="res://entities/crate.tscn" id="11_wkb0e"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_wgohc"]
 vertices = PackedVector3Array(-2.5, 0.01999998, -7, -2.5, 0.01999998, -6, -2, 0.01999998, -6, -2, 0.01999998, -11.75, -7.75, 0.01999998, -2.75, -6, 0.01999998, -2.5, -5.5, 0.01999998, -2.75, -5.5, 0.01999998, -5.25, -3.5, 0.01999998, -5.5, -3.25, 0.01999998, -7.25, -11.75, 0.01999998, -1, -11.75, 0.01999998, -11.75, -8.25, 0.01999998, -0.75, -1.5, 0.01999998, -6, -1.5, 0.01999998, -7, -0.75, 0.01999998, -7.25, -0.5, 0.01999998, -5.5, 1.5, 0.01999998, -5.25, 7.75, 0.01999998, -4, 7.75, 0.01999998, -11.75, 1.5, 0.01999998, -3.75, -5.75, 0.01999998, -0.25, -5.5, 0.01999998, 0, -5.5, 0.01999998, -1, -2.5, 0.01999998, -4.75, -4.5, 0.01999998, -2.75, -4.75, 0.01999998, -1.25, 0.5, 0.01999998, -3.5, 0.5, 0.01999998, -4.5, -1.25, 0.01999998, -4.5, -1.5, 0.01999998, -3.25, -1.25, 0.01999998, -2.5, -4.5, 0.01999998, -4.5, -4.5, 0.01999998, 0.5, 0.5, 0.01999998, 0.5, 0.5, 0.01999998, -2.5, 1.5, 0.01999998, 1.25, -0.25, 0.01999998, 1.5, 0, 0.01999998, 7.75, 7.75, 0.01999998, 7.75, -7.5, 1.05, -2.25, -7.5, 0.9799999, 0.25, -6.5, 0.9799999, 0.25, -6.5, 1.05, -2.25, -7.5, 1.3599999, -1, -6.5, 1.21, -1, -6.25, 0.01999998, 0.75, -5, 0.01999998, 1.5, -7.75, 0.01999998, 0.75, -11.75, 0.01999998, 7.75)
@@ -38,6 +39,7 @@ dof_blur_far_transition = 10.0
 navigation_mesh = SubResource("NavigationMesh_wgohc")
 
 [node name="Geometry" type="Node3D" parent="NavigationRegion3D" unique_id=693543229]
+metadata/impact_surface = "concrete"
 
 [node name="wall-corner2" parent="NavigationRegion3D/Geometry" unique_id=520817349 instance=ExtResource("1_w7r7j")]
 transform = Transform3D(1.937151e-07, 0, -1.0000004, 0, 1, 0, 1.0000004, 0, 1.937151e-07, -4, 0, 0)
@@ -62,6 +64,10 @@ use_collision = true
 size = Vector3(20, 1, 20)
 material = ExtResource("5_ly3hx")
 metadata/footstep_surface = "default"
+
+[node name="GPUParticlesCollisionBox3D" type="GPUParticlesCollisionBox3D" parent="NavigationRegion3D/Geometry/Block" unique_id=1247395746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.25, -1.5)
+size = Vector3(13, 1.5, 13)
 
 [node name="wall2" parent="NavigationRegion3D/Geometry" unique_id=1864280125 instance=ExtResource("9_axl34")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -6)
@@ -97,3 +103,16 @@ transform = Transform3D(0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 0, 0, 1, -4, 1, 0
 
 [node name="Zombie" parent="." unique_id=1639779671 instance=ExtResource("10_wkb0e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -6)
+
+[node name="Zombie2" parent="." unique_id=514946984 instance=ExtResource("10_wkb0e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9)
+
+[node name="Zombie3" parent="." unique_id=1435880011 instance=ExtResource("10_wkb0e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -8)
+
+[node name="Zombie4" parent="." unique_id=1439869347 instance=ExtResource("10_wkb0e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -7)
+
+[node name="Crate" parent="." unique_id=141808488 instance=ExtResource("11_wkb0e")]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0, 0, -2)
+crate_type = 1

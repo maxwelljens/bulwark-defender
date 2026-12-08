@@ -1,4 +1,4 @@
-@icon("res://addons/at-icons/node3d/ammunition.svg")
+@icon("res://addons/at-icons/node3d/gun.svg")
 class_name PlayerWeapon
 extends Node
 ## Hold-to-fire weapon controller: spends magazine rounds and launches physical
@@ -123,4 +123,3 @@ func is_critical_hit_allowed(hitbox: Node) -> bool:
 ## Whether the cursor ray is over a critical hitbox.
 func _locks_on_head(head: Dictionary) -> bool:
 	return not head.is_empty() and CombatContract.is_critical_hitbox(head["collider"])
-

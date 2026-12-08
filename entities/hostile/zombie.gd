@@ -2,7 +2,7 @@
 class_name Zombie
 extends CharacterBody3D
 ## First-pass zombie: senses the player, navigates to them, and plays a melee
-## attack without dealing damage.
+## attack that reports a zero-damage strike to the player's combat entry point.
 
 signal player_spotted
 signal attack_performed
@@ -38,6 +38,8 @@ const DEATH_CLEANUP_DELAY := 3.0
 @export var hit_indicator: ZombieHitIndicator
 ## Dissolves the corpse before the free. Null keeps the plain delayed free.
 @export var glow_dissolve: GlowDissolve
+## Damage feedback overlay pulsed from take_damage().
+@export var hit_flash: HitFlash
 
 @export_category("Tuning")
 @export var max_health: float = 100.0
@@ -134,6 +136,8 @@ func take_damage(amount: float, critical: bool = false) -> void:
 		return
 	health -= amount
 	_spot()
+	if hit_flash != null:
+		hit_flash.pulse()
 	if sound_effects != null:
 		sound_effects.play_hit()
 	if speech != null:
@@ -163,6 +167,10 @@ func _attack() -> void:
 		sound_effects.play_attack()
 	if speech != null:
 		speech.play_event(ZombieSpeech3D.Event.ATTACK)
+	# The melee is presentation only for now: report a zero-damage strike through
+	# the shared combat protocol so the player can play hit feedback.
+	if _player != null and _player.has_method(CombatContract.TAKE_DAMAGE):
+		_player.call(CombatContract.TAKE_DAMAGE, 0.0, false)
 	attack_performed.emit()
 
 

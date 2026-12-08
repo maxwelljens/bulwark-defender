@@ -45,7 +45,7 @@ func show_item(data: ItemData) -> void:
 	if data == null:
 		clear()
 		return
-	name_label.text = data.display_name
+	name_label.text = data.name_text()
 	if data.icon != null:
 		icon.texture = data.icon
 	else:
@@ -53,7 +53,7 @@ func show_item(data: ItemData) -> void:
 	var color: Color = RARITY_COLORS.get(data.rarity, Color.WHITE)
 	rarity_label.text = "[color=#%s]%s[/color]" % [color.to_html(false), data.rarity_label()]
 	type_label.text = "[color=gray]%s[/color]" % data.type_label()
-	description_label.text = "%s\n[i]Weight: %.1f kg[/i]" % [data.description, data.weight]
+	description_label.text = "%s\n[i]%s[/i]" % [data.description_text(), _weight_line(data.weight)]
 	if not visible:
 		position = _target_position()
 	show()
@@ -61,6 +61,14 @@ func show_item(data: ItemData) -> void:
 
 func clear() -> void:
 	hide()
+
+
+func _weight_line(weight: float) -> String:
+	return tr("UI_WEIGHT_LINE").format({
+		"label": tr("WEIGHT"),
+		"value": LocaleText.number(weight),
+		"unit": tr("UNIT_KG"),
+	})
 
 
 func _target_position() -> Vector2:

@@ -2,8 +2,8 @@
 class_name PlayerInteraction
 extends Node
 ## Player-facing glue for loot: binds the HUD to the inventory, syncs the
-## active weapon visual, tracks the item under the cursor, and handles pickup
-## and weapon-slot switching. No firing or reloading in this pass.
+## active weapon visual, tracks the item or crate under the cursor, and handles
+## pickup, crate opening and weapon-slot switching. No firing or reloading.
 
 @export_category("References")
 @export var body: CharacterBody3D
@@ -13,7 +13,7 @@ extends Node
 @export var hud: PlayerHUD
 
 @export_category("Interaction")
-## Maximum 3D distance from the player to a hovered or nearby item.
+## Maximum 3D distance from the player to a hovered or nearby item or crate.
 @export var interaction_range: float = 2.5
 ## Window for the second E press that picks up the nearest item.
 @export var double_press_interval: float = 0.3
@@ -27,6 +27,10 @@ const PICKUP_OBSTACLE_MASK := 0b0011
 const RAY_DISTANCE := 100.0
 
 var _hovered: Item
+## Crates share the item hover layer; they open instead of being picked up.
+var _hovered_crate: Crate
+## Last accepted cursor hit on the hovered target; sight is checked to that point.
+var _hover_point: Vector3
 ## Start (msec) of an E sequence begun without a hover; -1 when not armed.
 var _press_started: int = -1
 
@@ -56,16 +60,20 @@ func _sync_active_weapon() -> void:
 
 
 func _update_hover() -> void:
-	var item: Item
+	var target: CollisionObject3D
 	if not hud.is_inventory_open():
-		item = _raycast_item()
-	if item == _hovered:
+		target = _raycast_interactable()
+	var item := target as Item
+	var crate := target as Crate
+	if item == _hovered and crate == _hovered_crate:
 		return
 	_hovered = item
-	hud.set_world_hovered(item)
+	_hovered_crate = crate
+	# Crates stay tooltip-free, but still tint the crosshair.
+	hud.set_world_hovered(item, crate != null)
 
 
-func _raycast_item() -> Item:
+func _raycast_interactable() -> CollisionObject3D:
 	var exclude: Array[RID] = [body.get_rid()]
 	var hit := PlayerAim.ray_query(
 		camera,
@@ -76,21 +84,29 @@ func _raycast_item() -> Item:
 	)
 	if hit.is_empty():
 		return null
-	var item := hit["collider"] as Item
-	if item == null or item.carried:
+	var target := hit["collider"] as CollisionObject3D
+	if target is Item and (target as Item).carried:
+		return null
+	if not (target is Item or target.has_method(&"interact")):
 		return null
 	if (hit["position"] as Vector3).distance_to(body.global_position) > interaction_range:
 		return null
-	if not _has_pickup_line_of_sight(item):
+	if not _has_line_of_sight(target, hit["position"]):
 		return null
-	return item
+	_hover_point = hit["position"]
+	return target
 
 
 func _interact() -> void:
 	if hud.is_inventory_open():
 		return
+	if _hovered_crate != null:
+		if _has_line_of_sight(_hovered_crate, _hover_point):
+			_hovered_crate.interact()
+		_press_started = -1
+		return
 	if _hovered != null:
-		if _has_pickup_line_of_sight(_hovered) and inventory.pickup(_hovered):
+		if _has_line_of_sight(_hovered, _hover_point) and inventory.pickup(_hovered):
 			_hovered = null
 			hud.set_world_hovered(null)
 		# A sequence that began with a hover never double-taps.
@@ -114,19 +130,22 @@ func _nearest_item() -> Item:
 		if item == null or item.carried:
 			continue
 		var distance := item.global_position.distance_squared_to(body.global_position)
-		if distance > best or not _has_pickup_line_of_sight(item):
+		if distance > best or not _has_line_of_sight(item, item.global_position):
 			continue
 		best = distance
 		nearest = item
 	return nearest
 
 
-func _has_pickup_line_of_sight(item: Item) -> bool:
+## Sight is checked to a point on the target rather than its root: a crate root
+## rests on the floor, so a ray to it ends on the floor and reports a block.
+func _has_line_of_sight(target: CollisionObject3D, point: Vector3) -> bool:
 	var from := body.global_position + Vector3.UP * 0.4
-	var exclude: Array[RID] = [body.get_rid()]
+	# The target's own body is excluded so a crate on the world layer cannot block itself.
+	var exclude: Array[RID] = [body.get_rid(), target.get_rid()]
 	var query := PhysicsRayQueryParameters3D.create(
 		from,
-		item.global_position,
+		point,
 		PICKUP_OBSTACLE_MASK,
 		exclude,
 	)
