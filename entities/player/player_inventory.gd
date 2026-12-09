@@ -16,7 +16,7 @@ const WEIGHT_EPSILON := 0.001
 @export_category("Capacity")
 ## Number of compact grid tiles. Authoritative for both storage and the
 ## InventoryWindow tile count.
-@export var grid_capacity: int = 16
+@export var grid_capacity: int = 20
 ## Maximum carried weight in kilograms, grid plus equipment.
 @export var max_weight: float = 25.0
 
@@ -178,6 +178,25 @@ func drop_item(item: Item) -> bool:
 	if item.changed.is_connected(changed.emit):
 		item.changed.disconnect(changed.emit)
 	_release_to_world(item)
+	changed.emit()
+	return true
+
+
+## Stops tracking item without touching the world: the caller owns disposal.
+## Returns whether the item was tracked.
+func remove_item(item: Item) -> bool:
+	if item == null or not contains(item):
+		return false
+
+	var index := _grid.find(item)
+	if index >= 0:
+		_grid.remove_at(index)
+	else:
+		_set_equipped(_equipped_slot_of(item), null)
+		_ensure_active_weapon()
+
+	if item.changed.is_connected(changed.emit):
+		item.changed.disconnect(changed.emit)
 	changed.emit()
 	return true
 

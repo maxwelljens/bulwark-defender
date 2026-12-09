@@ -60,8 +60,9 @@ focused game.
 | `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, facing, and weapon mounting |
 | `entities/player/player_model.tscn` | Imported soldier wrapper, occluded-outline component, and right-arm weapon socket |
 | `entities/player/player_footsteps.gd` | Non-positional player footsteps: audio stream, surface pools and playback |
-| `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, and retained-item pickup/drop/move |
-| `entities/player/player_interaction.gd` | Hover raycast, pickup input, and active weapon synchronization |
+| `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, retained-item pickup/drop/move, and consume untracking |
+| `entities/player/player_interaction.gd` | Hover raycast, pickup input, active weapon synchronization, and pickup sound |
+| `entities/player/player_sfx.gd` | `PlayerSFX`: hurt and world-pickup event sounds; unassigned streams stay silent |
 | `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot crosshair lock |
 | `entities/player/player_vision.gd` | `PlayerVision`: cursor-aim heading, eye-height physics ray fan, `VisionMask` updates, and lit-region gating of `VisionGate` entities |
 | `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, per-surface `impact_surface` presentation, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
@@ -71,7 +72,7 @@ focused game.
 | `entities/hostile/speech_3d.gd` / `sound_effects_3d.gd` | Chance/delay-gated zombie speech and combat sound effects |
 | `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` and retains magazine state |
 | `entities/crate.gd` / `entities/crate.tscn` | Interactable loot crate: variant model, lid animation, ballistic item deploy, `_roll_loot` extension point |
-| `data/schema/item_data.gd` / `weapon_data.gd` | Data-driven item and firearm definitions |
+| `data/schema/item_data.gd` / `weapon_data.gd` | Data-driven item and firearm definitions, including consumable use |
 | `data/schema/impact_data.gd` | `ImpactData`: per-surface projectile effect and sound definition |
 | `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, stored weapon data, and shot presentation |
 | `data/items/` | Item definition resources, currently `xm_90.tres` |
@@ -79,8 +80,9 @@ focused game.
 | `effects/impacts/` | Placeholder per-surface impact effect scenes (`OneShotEffect3D` roots) |
 | `effects/vision/vision_mask.gd` / `vision_mask.tscn` | `VisionMask` presenter: debug fan, top-down mask `SubViewport`, world-XZ dimming quad |
 | `effects/vision/vision_dim.gdshader` | Depth-reconstructing world-XZ fog-of-war compositor |
-| `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, and crosshair |
-| `ui/inventory_window.gd` | Inventory grid, equipment rows, and native drag/drop |
+| `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, crosshair, and drop hint |
+| `ui/hud_sfx.gd` | `HudSFX`: inventory event sounds (equip, unequip, hold, place, drop); unassigned streams stay silent |
+| `ui/inventory_window.gd` | Inventory grid, equipment rows, native drag/drop, right-click use, and drop hint |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
 | `ui/img/items/` | Item icon textures, currently `xm_90.png` |
 | `locale/lang.csv` | Translation keys and `pl`/`en` text; imported as `lang.*.translation` |
@@ -241,12 +243,38 @@ Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
   nearest item within 2.5 m when the sequence began with nothing hovered; a
   hovered target still takes priority. **1** and **2** switch between primary
   and secondary weapons.
-- The inventory window uses Godot's native drag-and-drop. It rebuilds its tiles
-  from `grid_capacity` when bound to an inventory, duplicating the authored
-  first tile, so the visible grid follows the data instead of a hardcoded
-  layout. Dropping on a valid grid tile or equipment slot moves the item.
-  Releasing outside the window drops it into the world; a rejected drop inside
-  the panel keeps it.
+- The inventory window uses Godot's native drag-and-drop. `item_template` is a
+  `Panel` theme backdrop (`InventoryGrid/Item`); every tile gets an inset
+  `Icon` `TextureRect` layer through `_icon_layer()` — reusing an authored
+  child when present — with `ICON_MARGIN` (4.0) as the inset, so items draw
+  over the panel and the backdrop stays visible around them. Empty slots put a
+  `neutral_texture()` placeholder on the icon layer, using the cached
+  `_empty_tile` for grid tiles. Tiles are rebuilt
+  from `grid_capacity` in `_ready` and on rebind, with the authored template
+  always first, so the grid follows the data and binding before `_ready` no
+  longer doubles tiles. Dropping on a valid grid tile or equipment slot moves
+  the item. Releasing outside the window drops it into the world; a rejected
+  drop inside the panel keeps it.
+- `DropInfo` (a `Panel` under the HUD root) is hidden by default and shown at
+  drag start, with its Label using the `UI_DROP_INFO` key; it hides again on
+  drag end. `InventoryWindow.drop_info` is the export.
+- Equipment slots (primary and secondary weapons, vest, backpack) follow the
+  same `Panel` backdrop plus inset `Icon` layer and are authored at a 64×64
+  minimum — a `Panel` needs an explicit size where the old `TextureRect`s
+  derived height from their texture. Their `Icon` children are authored
+  **static slot labels** (what the slot is for) that the runtime never
+  overwrites; fitted items render their icon in a code-attached `ItemIcon`
+  layer above the label (hidden when the slot is empty), and
+  `InventoryWindow.slot_label_modulate` writes one shared `self_modulate` to
+  all four labels — applied live at runtime, inert in the editor so tuning
+  never dirties the scene. Drop-target hit-testing and drag/drop behaviour are
+  unchanged.
+- Right-click in `InventoryWindow._gui_input` uses the item: a consumable is
+  consumed, a grid item whose `equipment_slot` fits is equipped, and an
+  equipped item moves to the first free grid slot. Consuming is the one
+  documented exception to the retained-node rule: `ItemData.consumable` plus
+  the virtual `ItemData.consume(item)` hook, `PlayerInventory.remove_item()`
+  untracks and emits `changed`, and the caller frees the item.
 - The loot tooltip follows the cursor (damped and clamped to the viewport) and
   shows icon, rarity, type, description, and weight for the hovered world or
   inventory item. The camera's hover ray — items and anything with `interact()`
@@ -259,7 +287,14 @@ Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
 - `InventoryWindow` and `LootDescription` share `UIControlUtils`:
   `ignore_mouse()` makes a panel's Control descendants mouse-transparent so the
   panel is the only drag source and drop target, and `neutral_texture()` builds
-  the translucent empty-slot placeholder at the authored icon size.
+  the translucent empty-slot placeholder sized from the authored icon-layer
+  texture, falling back to `EMPTY_TILE_SIZE` (48×48) when none exists.
+- `HudSFX` (`ui/hud_sfx.gd`, on the HUD's `SFX` player) plays one sound per
+  inventory action: `open_sound` / `close_sound` on the Tab inventory toggle
+  (`hud.gd`), `hold_sound` on drag start, `place_sound` for grid-to-grid,
+  `equip_sound` into equipment, `unequip_sound` back to the grid, and
+  `drop_sound` for a world drop. Right-click equip/unequip use the same sounds;
+  consume is silent. Streams are inspector-assigned, and null means silence.
 - The crosshair follows the cursor. It turns yellow while an item is hovered
   and becomes translucent when no weapon is active or its magazine is empty.
 
@@ -612,7 +647,9 @@ TIME-animated shine.
   `take_damage(amount, critical)` is the duck-typed `CombatContract` entry
   point: it ignores damage (health is not implemented) and only plays the
   flash. A zombie's melee calls it with `0.0` as pure hit feedback, so future
-  health plugs into that method instead of the attack.
+  health plugs into that method instead of the attack. `PlayerSFX`
+  (`entities/player/player_sfx.gd`) plays `hurt_sound` from that entry point
+  and `pickup_sound` on world pickup; unassigned streams are silent.
 - `GleamOverlay` (`scripts/gleam_overlay.gd`) inserts
   `shaders/highlight.tres` the same way and lets the shader animate from
   `TIME`, so there is no per-frame code. It is wired on `item.tscn` targeting
@@ -782,6 +819,7 @@ scripts so a failed probe cannot hang indefinitely.
 # Parse-check current project scripts.
 godot --headless --path . --check-only --script res://entities/player/player_controller.gd
 godot --headless --path . --check-only --script res://entities/player/player_model.gd
+godot --headless --path . --check-only --script res://entities/player/player_sfx.gd
 godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
 godot --headless --path . --check-only --script res://scripts/glow_dissolve.gd
@@ -812,6 +850,7 @@ godot --headless --path . --check-only --script res://entities/hostile/speech_3d
 godot --headless --path . --check-only --script res://entities/hostile/sound_effects_3d.gd
 godot --headless --path . --check-only --script res://scripts/one_shot_effect_3d.gd
 godot --headless --path . --check-only --script res://ui/hud.gd
+godot --headless --path . --check-only --script res://ui/hud_sfx.gd
 godot --headless --path . --check-only --script res://ui/inventory_window.gd
 godot --headless --path . --check-only --script res://ui/loot_description.gd
 
@@ -855,7 +894,9 @@ should read per surface — blood on zombies, dust on concrete, the default puff
 on untagged geometry — and sound slots without an asset should stay silent.
 With the Polish locale active (editor runs use `locale/test = "pl"`; exported
 builds follow the OS locale), the HUD, tooltip and item text should render in
-Polish.
+Polish. The drop hint should appear mid-drag and hide on release; right-click
+should equip, unequip or consume as appropriate; once streams are assigned, HUD
+and player event sounds should play on each mapped action.
 
 Parse-checking does not validate prose. Doc comments carry the behaviour
 contracts for shared modules, so keep each file-level `##` block naming the

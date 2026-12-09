@@ -13,6 +13,7 @@ extends CharacterBody3D
 ## outside the model scene reaches into the packed scene's internals.
 @export var model: PlayerModel
 @export var camera: Camera3D
+@export var sfx: PlayerSFX
 
 @export_category("Movement")
 @export var walk_speed: float = 2.0
@@ -105,3 +106,5 @@ func _update_animation() -> void:
 ## this when a melee strike lands. Future health plugs in here.
 func take_damage(_amount: float, _critical: bool = false) -> void:
 	model.pulse_hit_flash()
+	if sfx != null:
+		sfx.play_hurt()

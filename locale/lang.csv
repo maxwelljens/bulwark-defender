@@ -1,5 +1,6 @@
 keys,pl,en
 W_DESC_XM90,Karabin długi z myślą o śmiertelności na daleki dystans,Long rifle designed for lethality at range
+W_CALIBER_65MM,"6,5 mm",6.5mm
 RARITY_COMMON,Zwykły,Common
 RARITY_AVERAGE,Przeciętny,Average
 RARITY_RARE,Rzadki,Rare
@@ -7,8 +8,9 @@ RARITY_SPEC_OPS,Specjalny,Spec-Ops
 RARITY_LEGENDARY,Legendarny,Legendary
 TYPE_ITEM,Przedmiot,Item
 WEIGHT,Waga,Weight
-W_CALIBER_65MM,"6,5 mm",6.5mm
 UNIT_KG,kg,kg
 DECIMAL_SEPARATOR,",",.
 UI_WEIGHT_METER,{value} / {capacity} {unit},{value} / {capacity} {unit}
 UI_WEIGHT_LINE,{label}: {value} {unit},{label}: {value} {unit}
+UI_INVENTORY,Inwentarz,Inventory
+UI_DROP_INFO,"Puść przedmiot poza pole okna inwentarza, aby odrzucić przedmiot.",Let go of the item outside the inventory window to drop the item.

@@ -21,7 +21,8 @@ gdscript/warnings/untyped_declaration=1
 
 [display]
 
-window/stretch/mode="canvas_items"
+window/size/viewport_width=1600
+window/size/viewport_height=900
 window/stretch/aspect="expand"
 
 [editor_plugins]

@@ -2,30 +2,43 @@
 
 [ext_resource type="Theme" uid="uid://dnqw4hntkc13m" path="res://ui/main_theme.tres" id="1_dri5k"]
 [ext_resource type="Script" uid="uid://ct7cdtbjs22oi" path="res://ui/loot_description.gd" id="2_loot"]
+[ext_resource type="Theme" uid="uid://bossxntj1pav7" path="res://ui/window_title.tres" id="3_j1ob4"]
 [ext_resource type="Theme" uid="uid://cskwk3tavs7ro" path="res://ui/panel_a.tres" id="3_ukn4u"]
+[ext_resource type="Texture2D" uid="uid://be5q1ajvciior" path="res://ui/img/icons/rounded/no-padding/64px/white/2-items/star-coin-02.png" id="4_e2vis"]
+[ext_resource type="Texture2D" uid="uid://cup876mo77k6d" path="res://ui/img/icons/rounded/no-padding/64px/white/8-ui/settings-02.png" id="5_vkhhd"]
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_fmu24"]
 size = Vector2(64, 64)
 
 [node name="LootDescription" type="PanelContainer" unique_id=2141065730 node_paths=PackedStringArray("name_label", "icon", "rarity_label", "type_label", "description_label")]
 self_modulate = Color(1, 1, 1, 0.7058824)
-offset_right = 307.0
+offset_right = 597.0
 offset_bottom = 173.0
 theme = ExtResource("1_dri5k")
 script = ExtResource("2_loot")
-name_label = NodePath("VBoxContainer/Name")
+name_label = NodePath("TitleAnchor/Name")
 icon = NodePath("VBoxContainer/HBoxContainer/Icon")
-rarity_label = NodePath("VBoxContainer/HBoxContainer/VBoxContainer/Panel/HBoxContainer/Rarity")
-type_label = NodePath("VBoxContainer/HBoxContainer/VBoxContainer/Panel/HBoxContainer/Type")
-description_label = NodePath("VBoxContainer/HBoxContainer/VBoxContainer/Description")
+rarity_label = NodePath("VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer/RarityHBox/Rarity")
+type_label = NodePath("VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer/TypeHBox/Type")
+description_label = NodePath("VBoxContainer/Description")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1996350476]
+[node name="TitleAnchor" type="Control" parent="." unique_id=2143430583]
 layout_mode = 2
 
-[node name="Name" type="RichTextLabel" parent="VBoxContainer" unique_id=173728611]
-layout_mode = 2
+[node name="Name" type="RichTextLabel" parent="TitleAnchor" unique_id=173728611]
+self_modulate = Color(1, 1, 1, 0.7058824)
+layout_mode = 0
+offset_left = -7.0
+offset_top = -34.0
+offset_right = 571.0
+offset_bottom = -3.0
+theme = ExtResource("3_j1ob4")
+theme_override_constants/outline_size = 4
 text = "XM-90"
 fit_content = true
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=172932324]
+layout_mode = 2
 
 [node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=531783212]
 layout_mode = 2
@@ -43,33 +56,61 @@ size_flags_horizontal = 3
 [node name="Panel" type="Panel" parent="VBoxContainer/HBoxContainer/VBoxContainer" unique_id=2069309321]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+size_flags_vertical = 3
 theme = ExtResource("3_ukn4u")
 
-[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel" unique_id=1295954564]
-layout_mode = 0
-offset_left = 13.0
-offset_top = 13.0
-offset_right = 198.0
-offset_bottom = 13.0
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel" unique_id=2071742369]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="Rarity" type="RichTextLabel" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/HBoxContainer" unique_id=1226322386]
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer" unique_id=1295954564]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="RarityHBox" type="HBoxContainer" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer" unique_id=1782326430]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RarityIcon" type="TextureRect" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer/RarityHBox" unique_id=1344378406]
+self_modulate = Color(0.15686275, 0.15686275, 0.15686275, 1)
+custom_maximum_size = Vector2(20, 20)
+layout_mode = 2
+texture = ExtResource("4_e2vis")
+
+[node name="Rarity" type="RichTextLabel" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer/RarityHBox" unique_id=1226322386]
 layout_mode = 2
 size_flags_horizontal = 3
 bbcode_enabled = true
 text = "[color=yellow]RARITY_RARE[/color]"
 fit_content = true
 scroll_active = false
+autowrap_mode = 0
 
-[node name="Type" type="RichTextLabel" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/HBoxContainer" unique_id=883718099]
+[node name="TypeHBox" type="HBoxContainer" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer" unique_id=3475489]
 layout_mode = 2
 size_flags_horizontal = 3
+alignment = 2
+
+[node name="TypeIcon" type="TextureRect" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer/TypeHBox" unique_id=368358498]
+self_modulate = Color(0.15686275, 0.15686275, 0.15686275, 1)
+custom_maximum_size = Vector2(20, 20)
+layout_mode = 2
+texture = ExtResource("5_vkhhd")
+
+[node name="Type" type="RichTextLabel" parent="VBoxContainer/HBoxContainer/VBoxContainer/Panel/MarginContainer/HBoxContainer/TypeHBox" unique_id=883718099]
+layout_mode = 2
 bbcode_enabled = true
 text = "[color=gray]6.5 mm[/color]"
 fit_content = true
 scroll_active = false
+autowrap_mode = 0
 horizontal_alignment = 2
 
-[node name="Description" type="RichTextLabel" parent="VBoxContainer/HBoxContainer/VBoxContainer" unique_id=598535523]
+[node name="Description" type="RichTextLabel" parent="VBoxContainer" unique_id=598535523]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

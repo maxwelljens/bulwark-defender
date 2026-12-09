@@ -1,0 +1,13 @@
+[gd_resource type="Theme" format=3 uid="uid://bossxntj1pav7"]
+
+[ext_resource type="FontFile" uid="uid://d0g2buue0j8ha" path="res://ui/fonts/russo_one/RussoOne-Regular.ttf" id="1_rcdkx"]
+
+[resource]
+Label/colors/font_color = Color(1, 1, 1, 1)
+Label/colors/font_outline_color = Color(0, 0, 0, 1)
+Label/font_sizes/font_size = 26
+Label/fonts/font = ExtResource("1_rcdkx")
+RichTextLabel/colors/default_color = Color(1, 1, 1, 1)
+RichTextLabel/colors/font_outline_color = Color(0, 0, 0, 1)
+RichTextLabel/font_sizes/normal_font_size = 25
+RichTextLabel/fonts/normal_font = ExtResource("1_rcdkx")

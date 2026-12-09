@@ -11,6 +11,7 @@ extends Node
 @export var model: PlayerModel
 @export var inventory: PlayerInventory
 @export var hud: PlayerHUD
+@export var sfx: PlayerSFX
 
 @export_category("Interaction")
 ## Maximum 3D distance from the player to a hovered or nearby item or crate.
@@ -109,6 +110,8 @@ func _interact() -> void:
 		if _has_line_of_sight(_hovered, _hover_point) and inventory.pickup(_hovered):
 			_hovered = null
 			hud.set_world_hovered(null)
+			if sfx != null:
+				sfx.play_pickup()
 		# A sequence that began with a hover never double-taps.
 		_press_started = -1
 		return
@@ -116,8 +119,9 @@ func _interact() -> void:
 	if _press_started >= 0 and now - _press_started <= int(double_press_interval * 1000.0):
 		_press_started = -1
 		var nearest := _nearest_item()
-		if nearest != null:
-			inventory.pickup(nearest)
+		if nearest != null and inventory.pickup(nearest):
+			if sfx != null:
+				sfx.play_pickup()
 		return
 	_press_started = now
 

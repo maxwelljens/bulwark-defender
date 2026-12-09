@@ -14,6 +14,14 @@ const RARITY_KEYS := ["RARITY_COMMON", "RARITY_AVERAGE", "RARITY_RARE", "RARITY_
 @export var icon: Texture2D
 @export var model_scene: PackedScene
 @export var equipment_slot: EquipmentSlot = EquipmentSlot.NONE
+## Right-clicking the item in the inventory consumes it.
+@export var consumable: bool = false
+
+
+## Future use-effect hook (e.g. a medkit's heal), called before the item is
+## removed and freed.
+func consume(_item: Item) -> void:
+	pass
 
 
 func rarity_label() -> String:

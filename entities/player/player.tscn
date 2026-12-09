@@ -6,20 +6,42 @@
 [ext_resource type="Script" uid="uid://cnheywefll3r5" path="res://entities/player/player_inventory.gd" id="2_inv"]
 [ext_resource type="PackedScene" uid="uid://pskaey5bbn5a" path="res://entities/player/player_model.tscn" id="2_sglur"]
 [ext_resource type="PackedScene" uid="uid://dic36156i55hk" path="res://ui/hud.tscn" id="3_sglur"]
+[ext_resource type="AudioStream" uid="uid://b7cy2ri4fg3hi" path="res://audio/pain/pain1.wav" id="4_b2kln"]
 [ext_resource type="Script" uid="uid://cgmawj3u4vtky" path="res://entities/player/player_weapon.gd" id="4_fx"]
 [ext_resource type="Script" uid="uid://bd2pi2vq01r00" path="res://entities/player/player_vision.gd" id="5_vision"]
+[ext_resource type="AudioStream" uid="uid://coy0hhpf5avpm" path="res://audio/pain/pain2.wav" id="5_we0b7"]
+[ext_resource type="AudioStream" uid="uid://drbg4v4163y6q" path="res://audio/pain/pain3.wav" id="6_mtric"]
 [ext_resource type="PackedScene" path="res://effects/vision/vision_mask.tscn" id="6_vmask"]
+[ext_resource type="AudioStream" uid="uid://bh5i6vkx35kt6" path="res://audio/pain/pain4.wav" id="7_eyb6c"]
+[ext_resource type="Script" uid="uid://2j2cis7x7vmh" path="res://entities/player/player_sfx.gd" id="7_sfx"]
+[ext_resource type="AudioStream" uid="uid://bl63u7a2gp4lp" path="res://audio/pain/pain5.wav" id="8_221hk"]
+[ext_resource type="AudioStream" uid="uid://dhuh4wmb61vpq" path="res://audio/pain/pain6.wav" id="9_ghoj8"]
+[ext_resource type="AudioStream" uid="uid://bt6innm1ctjc3" path="res://audio/pain/pain7.wav" id="10_t1t22"]
+[ext_resource type="AudioStream" uid="uid://b51ys3w7e2rlt" path="res://audio/pain/pain8.wav" id="11_50fht"]
+[ext_resource type="AudioStream" uid="uid://bxjs2whs76oa5" path="res://audio/inventory_take.wav" id="12_we0b7"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wvtmh"]
+streams_count = 8
+stream_0/stream = ExtResource("4_b2kln")
+stream_1/stream = ExtResource("5_we0b7")
+stream_2/stream = ExtResource("6_mtric")
+stream_3/stream = ExtResource("7_eyb6c")
+stream_4/stream = ExtResource("8_221hk")
+stream_5/stream = ExtResource("9_ghoj8")
+stream_6/stream = ExtResource("10_t1t22")
+stream_7/stream = ExtResource("11_50fht")
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fmu24"]
 radius = 0.2
 height = 0.8
 
-[node name="Player" type="CharacterBody3D" unique_id=1367222283 node_paths=PackedStringArray("model", "camera") groups=["player"]]
+[node name="Player" type="CharacterBody3D" unique_id=1367222283 node_paths=PackedStringArray("model", "camera", "sfx") groups=["player"]]
 collision_layer = 4
 collision_mask = 19
 script = ExtResource("2_ctrl")
 model = NodePath("PlayerModel")
 camera = NodePath("Camera3D")
+sfx = NodePath("SFX")
 
 [node name="PlayerFootsteps" type="AudioStreamPlayer" parent="." unique_id=472246624 node_paths=PackedStringArray("body")]
 volume_db = -8.0
@@ -27,6 +49,12 @@ max_polyphony = 2
 bus = &"SFX"
 script = ExtResource("2_bls4j")
 body = NodePath("..")
+
+[node name="SFX" type="AudioStreamPlayer" parent="." unique_id=1841038010]
+bus = &"SFX"
+script = ExtResource("7_sfx")
+hurt_sound = SubResource("AudioStreamRandomizer_wvtmh")
+pickup_sound = ExtResource("12_we0b7")
 
 [node name="AudioListener3D" type="AudioListener3D" parent="." unique_id=697514419]
 doppler_tracking = 2
@@ -45,19 +73,19 @@ shape = SubResource("CapsuleShape3D_fmu24")
 
 [node name="HUD" parent="." unique_id=647397456 instance=ExtResource("3_sglur")]
 
-[node name="Inventory" type="Node" parent="." unique_id=1173004821 node_paths=PackedStringArray("body", "drop_origin", "model")]
+[node name="Inventory" type="Node" parent="." unique_id=1173004821 node_paths=PackedStringArray("body", "model")]
 script = ExtResource("2_inv")
 body = NodePath("..")
-drop_origin = NodePath("")
 model = NodePath("../PlayerModel")
 
-[node name="Interaction" type="Node" parent="." unique_id=1173004823 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud")]
+[node name="Interaction" type="Node" parent="." unique_id=1173004823 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud", "sfx")]
 script = ExtResource("2_int")
 body = NodePath("..")
 camera = NodePath("../Camera3D")
 model = NodePath("../PlayerModel")
 inventory = NodePath("../Inventory")
 hud = NodePath("../HUD")
+sfx = NodePath("../SFX")
 
 [node name="Weapon" type="Node" parent="." unique_id=217947083 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud")]
 script = ExtResource("4_fx")

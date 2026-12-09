@@ -21,17 +21,33 @@ const ICON_MARGIN := 4.0
 ## layer that this script attaches.
 @export var item_template: Panel
 @export var primary_row: Control
-@export var primary_icon: TextureRect
+## Equipment slots are Panel backdrops whose authored Icon child is a static
+## slot-type label that this script never overwrites; a fitted item's icon
+## renders in an `ItemIcon` layer above it.
+@export var primary_icon: Panel
 @export var primary_name: RichTextLabel
 @export var primary_type: RichTextLabel
 @export var secondary_row: Control
-@export var secondary_icon: TextureRect
+@export var secondary_icon: Panel
 @export var secondary_name: RichTextLabel
 @export var secondary_type: RichTextLabel
-@export var vest_icon: TextureRect
-@export var backpack_icon: TextureRect
+## Gear slots follow the same Panel backdrop plus authored static slot-icon
+## convention.
+@export var vest_icon: Panel
+@export var backpack_icon: Panel
 @export var weight_label: Label
 @export var weight_meter: ProgressBar
+## Hint shown while an item is held in a drag: it can be dragged out of the
+## inventory window to drop it.
+@export var drop_info: Control
+@export var sfx: HudSFX
+
+## Shared `self_modulate` for the four equipment slot-label (info) icons, e.g.
+## dim them so a fitted item's icon reads on top. White keeps the authored look.
+@export var slot_label_modulate: Color = Color(1, 1, 1, 1):
+	set(value):
+		slot_label_modulate = value
+		_apply_slot_label_modulate()
 
 var _inventory: PlayerInventory
 var _grid_items: Array[Item] = []
@@ -48,10 +64,11 @@ func _ready() -> void:
 		push_error("InventoryWindow: assign the grid and item template exports.")
 		set_process(false)
 		return
-	for icon: TextureRect in [primary_icon, secondary_icon, vest_icon, backpack_icon]:
-		icon.set_meta(&"empty_texture", UIControlUtils.neutral_texture(icon.texture, EMPTY_TILE_SIZE))
 	_rebuild_tiles()
 	UIControlUtils.ignore_mouse(self)
+	_apply_slot_label_modulate()
+	if drop_info != null:
+		drop_info.hide()
 	_refresh()
 
 
@@ -100,6 +117,10 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	preview.modulate.a = PREVIEW_ALPHA
 	set_drag_preview(preview)
 	_dragged_item = item
+	if sfx != null:
+		sfx.play_hold()
+	if drop_info != null:
+		drop_info.show()
 	return item
 
 
@@ -120,8 +141,70 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 	if _inventory == null or item == null:
 		return
 	var target := _target_at(global_position + at_position)
-	if not target.is_empty():
-		_move_to(item, target)
+	if target.is_empty():
+		return
+	var from_grid := _grid_items.has(item)
+	if _move_to(item, target):
+		_play_move_sound(target, from_grid)
+
+
+## One sound per completed move: equipment for a grid drop, place for a
+## grid-to-grid reorder, unequip for equipment back into the grid.
+func _play_move_sound(target: Dictionary, from_grid: bool) -> void:
+	if sfx == null:
+		return
+	if target.get("kind") == "equipment":
+		sfx.play_equip()
+	elif from_grid:
+		sfx.play_place()
+	else:
+		sfx.play_unequip()
+
+
+## Right-click uses the item: consume on a consumable, equip when the slot fits,
+## or send an equipped item back to the first free grid slot.
+func _gui_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or click.button_index != MOUSE_BUTTON_RIGHT or not click.pressed:
+		return
+	var target := _target_at(global_position + click.position)
+	match target.get("kind"):
+		"grid":
+			_use_grid_item(_item_in_grid(int(target["index"])))
+		"equipment":
+			_unequip(_equipped(int(target["slot"])))
+
+
+func _use_grid_item(item: Item) -> void:
+	if item == null or item.data == null or _inventory == null:
+		return
+	if item.data.consumable:
+		_consume(item)
+		return
+	var slot := item.data.equipment_slot
+	if slot == ItemData.EquipmentSlot.NONE:
+		return
+	if _inventory.can_move_to_equipment(item, slot) and _inventory.move_to_equipment(item, slot):
+		if sfx != null:
+			sfx.play_equip()
+
+
+func _unequip(item: Item) -> void:
+	if item == null or _inventory == null:
+		return
+	for index in _inventory.grid_capacity:
+		if _inventory.can_move_to_grid(item, index) and _inventory.move_to_grid(item, index):
+			if sfx != null:
+				sfx.play_unequip()
+			return
+
+
+## Consumption deliberately frees the item: the one exception to the retained
+## node rule, because a consumed item never returns to the world.
+func _consume(item: Item) -> void:
+	item.data.consume(item)
+	if _inventory.remove_item(item):
+		item.queue_free()
 
 
 func _can_move_to(item: Item, target: Dictionary) -> bool:
@@ -145,6 +228,8 @@ func _move_to(item: Item, target: Dictionary) -> bool:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_DRAG_END:
 		return
+	if drop_info != null:
+		drop_info.hide()
 	var item := _dragged_item
 	_dragged_item = null
 	if item == null:
@@ -155,8 +240,9 @@ func _notification(what: int) -> void:
 	# Rejected inside the panel keeps the item; only an outside release drops it.
 	if get_global_rect().has_point(get_global_mouse_position()):
 		return
-	if _inventory != null and _inventory.contains(item):
-		_inventory.drop_item(item)
+	if _inventory != null and _inventory.contains(item) and _inventory.drop_item(item):
+		if sfx != null:
+			sfx.play_drop()
 
 
 func _refresh() -> void:
@@ -165,7 +251,7 @@ func _refresh() -> void:
 		_grid_items = _inventory.get_stored_items()
 	for i in _tiles.size():
 		var data := _data_of(_item_in_grid(i))
-		_set_icon(_tile_icon(_tiles[i]), data.icon if data != null else null)
+		_set_icon(_icon_layer(_tiles[i]), data.icon if data != null else null)
 	_refresh_equipped(ItemData.EquipmentSlot.PRIMARY, primary_icon, primary_name, primary_type)
 	_refresh_equipped(ItemData.EquipmentSlot.SECONDARY, secondary_icon, secondary_name, secondary_type)
 	_refresh_gear(ItemData.EquipmentSlot.VEST, vest_icon)
@@ -181,30 +267,47 @@ func _refresh() -> void:
 	weight_meter.value = total
 
 
-func _refresh_equipped(slot: ItemData.EquipmentSlot, icon: TextureRect, name_label: RichTextLabel, type_label: RichTextLabel) -> void:
+func _refresh_equipped(slot: ItemData.EquipmentSlot, panel: Panel, name_label: RichTextLabel, type_label: RichTextLabel) -> void:
 	var data := _equipped_data(slot)
-	_set_icon(icon, data.icon if data != null else null)
+	_refresh_item_layer(panel, data)
 	name_label.text = data.name_text() if data != null else ""
 	type_label.text = data.type_label() if data != null else ""
 
 
-func _refresh_gear(slot: ItemData.EquipmentSlot, icon: TextureRect) -> void:
-	var data := _equipped_data(slot)
-	_set_icon(icon, data.icon if data != null else null)
+func _refresh_gear(slot: ItemData.EquipmentSlot, panel: Panel) -> void:
+	_refresh_item_layer(panel, _equipped_data(slot))
+
+
+## Fitted items draw above the slot's static label; an empty slot has no item
+## layer at all, so the label is the empty look and never gets a placeholder.
+func _refresh_item_layer(panel: Panel, data: ItemData) -> void:
+	var icon := _icon_layer(panel, "ItemIcon")
+	icon.visible = data != null
+	icon.texture = data.icon if data != null else null
+
+
+func _apply_slot_label_modulate() -> void:
+	# Runtime knob only: writing in the editor would bake into the edited scene.
+	if Engine.is_editor_hint():
+		return
+	for panel: Panel in [primary_icon, secondary_icon, vest_icon, backpack_icon]:
+		if panel != null:
+			_icon_layer(panel).self_modulate = slot_label_modulate
 
 
 func _set_icon(icon: TextureRect, texture: Texture2D) -> void:
-	icon.texture = texture if texture != null else icon.get_meta(&"empty_texture", _empty_tile) as Texture2D
+	icon.texture = texture if texture != null else _empty_tile
 
 
-## The tile's icon layer: the authored TextureRect child when there is one,
-## otherwise created inset by ICON_MARGIN so the panel backdrop shows around it.
-func _tile_icon(tile: Panel) -> TextureRect:
-	for child in tile.get_children():
-		if child is TextureRect:
-			return child as TextureRect
+## A slot's icon layer: the named TextureRect child when there is one, otherwise
+## created inset by ICON_MARGIN so the panel backdrop shows around it. Layers are
+## created append-only, so the ItemIcon layer draws above the Icon label.
+func _icon_layer(slot: Panel, child_name: String = "Icon") -> TextureRect:
+	var existing := slot.get_node_or_null(NodePath(child_name)) as TextureRect
+	if existing != null:
+		return existing
 	var icon := TextureRect.new()
-	icon.name = "Icon"
+	icon.name = child_name
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	icon.offset_left = ICON_MARGIN
 	icon.offset_top = ICON_MARGIN
@@ -213,7 +316,7 @@ func _tile_icon(tile: Panel) -> TextureRect:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.add_child(icon)
+	slot.add_child(icon)
 	return icon
 
 

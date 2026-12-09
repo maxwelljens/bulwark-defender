@@ -8,6 +8,8 @@ extends Control
 @export var current_equipment_icon: TextureRect
 @export var current_equipment_ammo: RichTextLabel
 @export var inventory_window: InventoryWindow
+## HUD event sounds; the inventory toggle plays open/close.
+@export var sfx: HudSFX
 @export var loot_description: LootDescription
 @export var crosshair: TextureRect
 
@@ -54,6 +56,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"inventory"):
 		return
 	inventory_window.visible = not inventory_window.visible
+	if sfx != null:
+		if inventory_window.visible:
+			sfx.play_open()
+		else:
+			sfx.play_close()
 	set_world_hovered(null)
 	if not inventory_window.visible:
 		_on_inventory_item_hovered(null)
