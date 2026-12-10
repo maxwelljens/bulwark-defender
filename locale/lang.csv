@@ -14,3 +14,6 @@ UI_WEIGHT_METER,{value} / {capacity} {unit},{value} / {capacity} {unit}
 UI_WEIGHT_LINE,{label}: {value} {unit},{label}: {value} {unit}
 UI_INVENTORY,Inwentarz,Inventory
 UI_DROP_INFO,"Puść przedmiot poza pole okna inwentarza, aby odrzucić przedmiot.",Let go of the item outside the inventory window to drop the item.
+M_NAME_65MMMAGAZINE,"Magazynek 6,5 mm",6.5mm Magazine
+M_DESC_65MMMAGAZINE,"Zapasowy magazynek do karabinka 6,5 mm.",Spare magazine for the 6.5 mm rifle.
+UI_MAGAZINE_ROUNDS,Naboje: {current}/{max},Rounds: {current}/{max}

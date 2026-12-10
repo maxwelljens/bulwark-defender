@@ -1,26 +1,24 @@
 [gd_scene format=3 uid="uid://b07elmckdodl5"]
 
 [ext_resource type="Script" uid="uid://dpbybg4g7rmv5" path="res://entities/item.gd" id="1_item"]
-[ext_resource type="Resource" uid="uid://c6pk58jbsnfn" path="res://data/items/xm_90.tres" id="2_xm90"]
+[ext_resource type="Resource" path="res://data/items/ammo_65mm.tres" id="2_2j2vc"]
 [ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="3_outline"]
-[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/weapons/blaster-d.glb" id="4_model"]
-[ext_resource type="Script" path="res://scripts/vision_gate.gd" id="5_gate"]
-[ext_resource type="ShaderMaterial" path="res://shaders/outline_orange.tres" id="6_outline_orange"]
-[ext_resource type="Script" path="res://scripts/gleam_overlay.gd" id="7_gleam"]
+[ext_resource type="Script" uid="uid://b5yl7blrnapy5" path="res://scripts/vision_gate.gd" id="5_gate"]
+[ext_resource type="Material" path="res://shaders/outline_orange.tres" id="6_outline_orange"]
+[ext_resource type="Script" uid="uid://cy2pi4oefg8qj" path="res://scripts/gleam_overlay.gd" id="7_gleam"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_item"]
 size = Vector3(0.17, 0.34, 0.91)
 
-[node name="Item" type="RigidBody3D" unique_id=704042811 node_paths=PackedStringArray("model_root") groups=["items"]]
+[node name="Item" type="RigidBody3D" unique_id=704042811 node_paths=PackedStringArray("model_root", "collision_shape") groups=["items"]]
 editor_description = "A world loot object."
 collision_layer = 8
 script = ExtResource("1_item")
-data = ExtResource("2_xm90")
+data = ExtResource("2_2j2vc")
 model_root = NodePath("Model")
+collision_shape = NodePath("CollisionShape3D")
 
 [node name="Model" type="Node3D" parent="." unique_id=1875564396]
-
-[node name="blaster-d" parent="Model" unique_id=877165305 instance=ExtResource("4_model")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1815290644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, 0)
@@ -31,10 +29,10 @@ script = ExtResource("3_outline")
 target = NodePath("../Model")
 outline_material = ExtResource("6_outline_orange")
 
-[node name="VisionGate" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+[node name="VisionGate" type="Node3D" parent="." unique_id=1747847745 node_paths=PackedStringArray("target")]
 script = ExtResource("5_gate")
 target = NodePath("../Model")
 
-[node name="GleamOverlay" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+[node name="GleamOverlay" type="Node3D" parent="." unique_id=1883335407 node_paths=PackedStringArray("target")]
 script = ExtResource("7_gleam")
 target = NodePath("../Model")

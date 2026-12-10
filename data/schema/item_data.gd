@@ -10,6 +10,8 @@ const RARITY_KEYS := ["RARITY_COMMON", "RARITY_AVERAGE", "RARITY_RARE", "RARITY_
 @export var display_name: String
 @export_multiline var description: String
 @export var rarity: Rarity = Rarity.COMMON
+## Authored weight in kilograms; MagazineData's is the full-magazine weight and
+## Item.get_weight() scales it by the live rounds.
 @export var weight: float
 @export var icon: Texture2D
 @export var model_scene: PackedScene

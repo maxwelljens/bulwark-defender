@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LootTable" format=3 uid="uid://0ophij8wr65f"]
+
+[ext_resource type="Script" uid="uid://dsk6xppd0oggu" path="res://data/schema/loot_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://cxfdtq6lusi7m" path="res://data/schema/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/items/ammo_65mm.tres" id="3_ammo"]
+
+[sub_resource type="Resource" id="Resource_ammo"]
+script = ExtResource("2_entry")
+item_data = ExtResource("3_ammo")
+
+[resource]
+script = ExtResource("1_table")
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_ammo")])

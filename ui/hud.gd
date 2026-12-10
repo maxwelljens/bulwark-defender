@@ -5,9 +5,10 @@ extends Control
 ## the health/stamina bars with the damage vignette.
 
 @export_category("Nodes")
-@export var current_equipment_name: RichTextLabel
-@export var current_equipment_icon: TextureRect
-@export var current_equipment_ammo: RichTextLabel
+## Active-weapon readout; owns its own name, icon, counter and reload timer.
+@export var current_equipment: CurrentEquipment
+## Weapon whose reload signals drive the readout's timer; the Player wires it.
+@export var weapon: PlayerWeapon
 @export var inventory_window: InventoryWindow
 ## HUD event sounds; the inventory toggle plays open/close.
 @export var sfx: HudSFX
@@ -33,23 +34,23 @@ var _world_hovered: Item
 var _world_interactable := false
 var _ui_hovered: Item
 var _loot_item: Item
-var _equipment_placeholder: Texture2D
 var _crosshair_texture: Texture2D
 var _crosshair_locked := false
 
 
 func _ready() -> void:
-	if inventory_window == null or loot_description == null or crosshair == null:
-		push_error("PlayerHUD: assign the inventory window, loot description and crosshair exports.")
+	if inventory_window == null or loot_description == null or crosshair == null \
+			or current_equipment == null:
+		push_error("PlayerHUD: assign the equipment readout, inventory window, loot description and crosshair exports.")
 		set_process(false)
 		return
-	_equipment_placeholder = current_equipment_icon.texture
 	_crosshair_texture = crosshair.texture
 	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inventory_window.hide()
 	inventory_window.item_hovered.connect(_on_inventory_item_hovered)
 	loot_description.clear()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	current_equipment.bind_weapon(weapon)
 	_refresh_equipment()
 	_update_crosshair()
 
@@ -170,25 +171,20 @@ func _sync_loot() -> void:
 		return
 	_loot_item = item
 	if item != null and item.data != null:
-		loot_description.show_item(item.data)
+		loot_description.show_item(item.data, item)
 	else:
 		loot_description.clear()
 
 
+## Hands the active weapon to the readout; the component owns name/icon/counter
+## rendering and polls live rounds itself.
 func _refresh_equipment() -> void:
-	var weapon: Item = _inventory.get_active_weapon() if _inventory != null else null
-	var data: ItemData = weapon.data if weapon != null else null
-	if data == null:
-		current_equipment_name.text = "---"
-		current_equipment_icon.texture = _equipment_placeholder
-		current_equipment_ammo.text = ""
-		return
-	current_equipment_name.text = data.name_text()
-	current_equipment_icon.texture = data.icon if data.icon != null else _equipment_placeholder
-	if data is WeaponData:
-		current_equipment_ammo.text = "%d / %d" % [maxi(weapon.rounds_in_magazine, 0), data.magazine_size]
-	else:
-		current_equipment_ammo.text = ""
+	var weapon_item: Item = _inventory.get_active_weapon() if _inventory != null else null
+	var data: ItemData = weapon_item.data if weapon_item != null else null
+	var reserve := 0
+	if _inventory != null and data is WeaponData:
+		reserve = _inventory.reserve_rounds((data as WeaponData).caliber)
+	current_equipment.setup(weapon_item, data, reserve)
 
 
 func _update_crosshair() -> void:

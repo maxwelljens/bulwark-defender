@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MagazineData" format=3]
+
+[ext_resource type="PackedScene" uid="uid://b2o53q07ifuh4" path="res://models/weapons/magazine-large.glb" id="1_model"]
+[ext_resource type="Script" path="res://data/schema/magazine_data.gd" id="2_script"]
+
+[resource]
+script = ExtResource("2_script")
+caliber = "6.5mm"
+max_rounds = 25
+display_name = "6.5mm Magazine"
+description = "Spare magazine for the 6.5 mm rifle."
+weight = 0.7
+model_scene = ExtResource("1_model")

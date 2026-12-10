@@ -162,6 +162,17 @@ func play_fire_effects() -> void:
 		_weapon_visual.play_fire_effects()
 
 
+## Delegates the mounted weapon's reload voices and spent-magazine drop.
+func play_reload_sound(stream: AudioStream) -> void:
+	if _weapon_visual != null:
+		_weapon_visual.play_reload_sound(stream)
+
+
+func play_magazine_eject() -> void:
+	if _weapon_visual != null:
+		_weapon_visual.play_magazine_eject()
+
+
 ## Plays the character's damage feedback. The controller calls this instead of
 ## reaching into this packed scene's HitFlash node.
 func pulse_hit_flash() -> void:

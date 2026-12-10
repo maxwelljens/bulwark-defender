@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b2o53q07ifuh4"
-path="res://.godot/imported/clip-large.glb-9516868ba588b15a3111bc213454c4aa.scn"
+uid="uid://gsecmekrb25i"
+path="res://.godot/imported/magazine-small.glb-acbea578bf996f79bafe0eea1ad09147.scn"
 
 [deps]
 
-source_file="res://models/weapons/clip-large.glb"
-dest_files=["res://.godot/imported/clip-large.glb-9516868ba588b15a3111bc213454c4aa.scn"]
+source_file="res://models/weapons/magazine-small.glb"
+dest_files=["res://.godot/imported/magazine-small.glb-acbea578bf996f79bafe0eea1ad09147.scn"]
 
 [params]
 

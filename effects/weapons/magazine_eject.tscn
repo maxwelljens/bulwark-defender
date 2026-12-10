@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://effects/weapons/magazine_eject.gd" id="1_eject"]
+[ext_resource type="PackedScene" path="res://models/weapons/magazine-large.glb" id="2_mag"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mag"]
+size = Vector3(0.06, 0.16, 0.26)
+
+[node name="MagazineEject" type="RigidBody3D"]
+collision_layer = 0
+collision_mask = 1
+continuous_cd = 1
+script = ExtResource("1_eject")
+
+[node name="Model" parent="." instance=ExtResource("2_mag")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_mag")

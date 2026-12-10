@@ -57,35 +57,41 @@ focused game.
 | `project.godot` | Renderer, Jolt, input actions, plugin enablement, physics layer names |
 | `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, weapon, vision, and stats nodes |
 | `entities/player/player_controller.gd` | Movement, stamina-gated sprint, mouse aim, damage entry, death reset, and locomotion clip selection |
-| `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, facing, and weapon mounting |
+| `entities/player/player_model.gd` | `PlayerModel` scene API: animation, facing, weapon mounting, and fire/reload/eject delegation |
 | `entities/player/player_model.tscn` | Imported soldier wrapper, occluded-outline component, and right-arm weapon socket |
 | `entities/player/player_footsteps.gd` | Non-positional player footsteps: audio stream, surface pools and playback |
-| `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, retained-item pickup/drop/move, and consume untracking |
+| `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, retained-item pickup/drop/move, consume untracking, and calibre reserve draws |
 | `entities/player/player_interaction.gd` | Hover raycast, pickup input, active weapon synchronization, and pickup sound |
-| `entities/player/player_sfx.gd` | `PlayerSFX`: hurt, death and world-pickup event sounds; unassigned streams stay silent |
+| `entities/player/player_sfx.gd` | `PlayerSFX`: hurt, death, pickup and reload feedback sounds; unassigned streams stay silent |
 | `entities/player/player_stats.gd` | `PlayerStats`: health/stamina owner, damage entry, death signal, encumbrance modifiers, minimal status hook |
-| `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot crosshair lock |
+| `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot lock, and the reload/active-reload state machine |
 | `entities/player/player_vision.gd` | `PlayerVision`: cursor-aim heading, eye-height physics ray fan, `VisionMask` updates, and lit-region gating of `VisionGate` entities |
 | `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, per-surface `impact_surface` presentation, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
 | `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee strike, damage handling, death and death dissolve |
 | `entities/hostile/zombie_hitbox.gd` | Critical head hurtbox on the hostile_head layer, read by crosshair rays only |
 | `entities/hostile/footsteps_3d.gd` | Positional zombie footsteps: audio stream, surface pools and playback |
 | `entities/hostile/speech_3d.gd` / `sound_effects_3d.gd` | Chance/delay-gated zombie speech and combat sound effects |
-| `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` and retains magazine state |
+| `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` (editor model preview), retains magazine state and gold rounds, and weights magazines by rounds left |
 | `entities/crate.gd` / `entities/crate.tscn` | Interactable loot crate: variant model, lid animation, ballistic item deploy, `_roll_loot` extension point |
-| `data/schema/item_data.gd` / `weapon_data.gd` | Data-driven item and firearm definitions, including consumable use |
+| `entities/loot_spawner.gd` / `loot_spawner.tscn` | `LootSpawner`: weighted rolls at its position, startup spawn, XZ scatter, editor marker (radius/height) + icon, `spawned(item)` signal |
+| `data/schema/item_data.gd` / `weapon_data.gd` | Data-driven item and firearm definitions, including consumable use and reload tuning |
+| `data/schema/magazine_data.gd` | `MagazineData`: detachable magazine (calibre, `max_rounds`, full-weight authored) |
+| `data/schema/loot_table.gd` / `loot_entry.gd` | `LootTable` / `LootEntry`: weighted item rolls |
 | `data/schema/impact_data.gd` | `ImpactData`: per-surface projectile effect and sound definition |
-| `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, stored weapon data, and shot presentation |
-| `data/items/` | Item definition resources, currently `xm_90.tres` |
+| `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, weapon data, shot presentation, reload sound and magazine eject |
+| `data/items/` | Item definition resources, currently `xm_90.tres` and `ammo_65mm.tres` |
+| `data/loot/loot_table.tres` | Weighted loot table, currently one magazine entry |
 | `effects/weapons/` | Muzzle and ejection effect scenes |
+| `effects/weapons/magazine_eject.gd` / `.tscn` | `MagazineEject`: spent-magazine body launched from the ejection port, self-frees after `lifetime` |
 | `effects/impacts/` | Placeholder per-surface impact effect scenes (`OneShotEffect3D` roots) |
 | `effects/vision/vision_mask.gd` / `vision_mask.tscn` | `VisionMask` presenter: debug fan, top-down mask `SubViewport`, world-XZ dimming quad |
 | `effects/vision/vision_dim.gdshader` | Depth-reconstructing world-XZ fog-of-war compositor |
-| `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, health/stamina bars, hurt overlay, inventory window, loot tooltip, crosshair, and drop hint |
+| `ui/hud.gd` / `ui/hud.tscn` | Current-equipment delegation, health/stamina bars, hurt overlay, inventory window, loot tooltip, crosshair, and drop hint |
+| `ui/current_equipment.gd` / `current_equipment.tscn` | `CurrentEquipment`: weapon readout, cartridge counter, reserve label and active-reload timer |
 | `ui/hud_sfx.gd` | `HudSFX`: inventory event sounds (equip, unequip, hold, place, drop); unassigned streams stay silent |
 | `ui/hurt_overlay.gd` | `HurtOverlay`: health-proportional damage vignette; peak alpha and fade scale with missing health |
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, native drag/drop, right-click use, and drop hint |
-| `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
+| `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip with live magazine rounds and weight |
 | `ui/img/items/` | Item icon textures, currently `xm_90.png` |
 | `locale/lang.csv` | Translation keys and `pl`/`en` text; imported as `lang.*.translation` |
 | `scripts/occluded_outline.gd` | Reusable occluded-only outline component; per-type colour via its `outline_material` export |
@@ -250,10 +256,10 @@ medical items will call. It emits `health_changed`, `stamina_changed`,
 Loot is data-driven. `ItemData` (`Resource`) holds the display name,
 description, rarity, weight, icon, model scene, and equipment slot;
 `WeaponData` extends it with caliber, magazine size, the attachment transform,
-weapon effects, and combat tuning (damage, critical multiplier, fire interval,
-projectile scene and speed, noise radius). Definitions live in `data/items/` —
-currently `xm_90.tres` (XM-90, `blaster-d` wrapped by `xm_90_visual.tscn`,
-Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
+weapon effects, reload tuning, and combat tuning (damage, critical multiplier,
+fire interval, projectile scene and speed, noise radius). Definitions live in
+`data/items/` — currently `xm_90.tres` (XM-90, `blaster-d` wrapped by
+`xm_90_visual.tscn`, Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
 
 - `Item` (`entities/item.tscn`) is a `RigidBody3D` in the `items` group. It
   instantiates `ItemData.model_scene` under its `Model` node and owns runtime
@@ -339,6 +345,27 @@ Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
   `equip_sound` into equipment, `unequip_sound` back to the grid, and
   `drop_sound` for a world drop. Right-click equip/unequip use the same sounds;
   consume is silent. Streams are inspector-assigned, and null means silence.
+- The weapon readout is `CurrentEquipment` (`ui/current_equipment.gd` /
+  `current_equipment.tscn`): name, icon, cartridge counter, reserve label and
+  reload timer. `hud.gd` keeps only the `current_equipment` and `weapon`
+  exports for the readout and delegates; `player.tscn` wires `weapon` to
+  `../Weapon`. It polls the live `Item` for rounds because firing and reloading
+  write item state without always emitting `inventory.changed`.
+- Cartridge counter: the authored `AmmoTick` is duplicated to `magazine_size`
+  ticks, painted left→right `[normal | gold | grey-spent]`. Grey grows from the
+  right because the rightmost round fires first, and gold sits adjacent to grey
+  and is spent first; `normal_modulate`, `gold_modulate` and `spent_modulate`
+  are the knobs. The reserve label shows `reserve_rounds` for the weapon's
+  calibre.
+- Reload timer: `ReloadTimer` is hidden when idle inside `ReloadSlot`, whose
+  fixed size stops the HUD reflowing as the bar hides — a load-bearing layout
+  hack. `ActiveReloadNotch` anchors by its LEFT edge at
+  `window_start / reload_time × bar width`, with width
+  `window_length / reload_time × bar`; the centred `Pointer` rides the
+  monotonic `reload_progress`. `reload_failed` loops through the slowed tail,
+  `reload_succeeded` lingers `linger_time` (0.4 s) for visual confirmation, and
+  `RESET` plays on every reload exit path, including start, restoring the
+  default look.
 - The crosshair follows the cursor. It turns yellow while an item is hovered
   and becomes translucent when no weapon is active or its magazine is empty.
 
@@ -358,13 +385,13 @@ clips keep playing. The imported `holding-right-shoot` clip is full-body, so
 ends the aim-pose suppression on `animation_finished`, so the aim pose returns
 the frame the clip completes. Firing,
 projectile damage, and the headshot crosshair lock are handled by
-`PlayerWeapon`; there is still no reload.
+`PlayerWeapon`, which also owns reloading (see Reloading and active reload).
 
 ### Weapon effects
 
 Weapon effects are data-driven. Firing spends ammunition, applies a fire
-interval, and damages through physical projectiles rather than hitscan; there
-is no reload.
+interval, and damages through physical projectiles rather than hitscan;
+reloads draw rounds from carried magazines (see Reloading and active reload).
 
 - `WeaponData` adds `muzzle_effect_scene`, `ejection_effect_scene`,
   `fire_sound`, `fire_volume_db`, and `fire_max_distance`.
@@ -390,7 +417,8 @@ is no reload.
   non-one-shot emitter is started but not waited on.
 - The `Weapon` node (`entities/player/player_weapon.gd`, class
   `PlayerWeapon`) holds the `fire` action to fire. It spends one
-  `rounds_in_magazine`, paces shots with `WeaponData.fire_interval`, plays the
+  `rounds_in_magazine` — a gold `bonus_rounds` round first when any remain —
+  paces shots with `WeaponData.fire_interval`, plays the
   fire clip and effects, spawns `projectile_scene` at an offset above the body
   centre aimed at `PlayerAim.aim_target()` — the cursor's XZ point on the plane
   `aim_height_offset` above the body — and calls `notify_noise` on the `zombies`
@@ -405,8 +433,76 @@ is no reload.
   projectile's `critical_check`), using the head-only cursor ray. Walls,
   vehicles or other bodies between the camera and the head do not invalidate
   the lock or the critical rule; the physical projectile must still reach the
-  zombie, so a shot stopped by an obstacle deals no damage. There is still no
-  reload.
+  zombie, so a shot stopped by an obstacle deals no damage. Reloading is
+  handled by the same node; see Reloading and active reload.
+
+## Ammo, magazines and loot
+
+Magazines are items, not abstract ammo counts. `MagazineData`
+(`data/schema/magazine_data.gd`) extends `ItemData` with `caliber` (must match
+`WeaponData.caliber`), `max_rounds`, and the `M_` key prefix
+(`M_NAME_*`/`M_DESC_*`). `data/items/ammo_65mm.tres` is the 6.5mm magazine:
+25 rounds, 0.7 kg when full, `magazine-large.glb`.
+
+- Runtime rounds live on the `Item`; the authored weight is the full-magazine
+  weight, and `Item.get_weight()` scales it by
+  `rounds_in_magazine / max_rounds`. `Item.bonus_rounds` are gold rounds shown
+  at the right edge of the live cartridges and fired before normal rounds.
+  `Item` fits its collision box to the built model's mesh AABB when it enters
+  the tree, from a fresh `BoxShape3D` so the authored shared one is never
+  resized; a model without meshes keeps the authored rifle-sized box.
+- `PlayerInventory.reserve_rounds(caliber)` sums live rounds in carried
+  magazines (grid and equipment). `draw_reserve_rounds(caliber, amount)` draws
+  most-depleted-first and untracks and frees any magazine emptied by the draw
+  — the second documented exception to the retained-node rule, alongside
+  consume — emitting `changed` once per draw.
+- The tooltip (`LootDescription.show_item(data, item)`) shows the live
+  proportional weight and a localized `UI_MAGAZINE_ROUNDS` line
+  (`Rounds: {current}/{max}`) for magazines; `hud.gd` passes the `Item` so the
+  numbers stay live.
+- `LootTable` / `LootEntry` (`data/loot/loot_table.tres`) roll one `ItemData`
+  by relative weight. `LootSpawner` (`entities/loot_spawner.gd`, instanced in
+  `levels/test_level.tscn`) rolls `spawn_count` items at startup from its
+  position with an XZ `spawn_radius` scatter, releases them `spawn_height`
+  above itself with a random full-range Euler orientation, and emits
+  `spawned(item)`.
+  `_ready` defers the startup `spawn()` one idle frame: the level root blocks
+  `add_child()` while it is still setting up children, so a synchronous spawn
+  fails to place anything. Runtime callers use `spawn()` directly.
+  `spawn()` is the future wave-trigger API; the weighted table is the intended
+  home of per-wave loot probability.
+- `Item` and `LootSpawner` are `@tool` for editor previews: `Item` shows
+  `data.model_scene` and hides the authored placeholder (kept as the data-less
+  fallback), `LootSpawner` draws its scatter radius and release height. Preview
+  nodes are `owner = null` and never saved, and `spawn()` no-ops in the editor.
+
+## Reloading and active reload
+
+`PlayerWeapon` owns a timed reload with one Gears-style active-reload attempt.
+`reload` starts it only when the active weapon is below `magazine_size` and the
+reserve has rounds for its calibre; reloading blocks fire.
+
+- A reload runs for `WeaponData.reload_time` (2.2 s). A second `reload` press
+  spends the reload's ONE attempt: inside the window
+  (`active_reload_window_start` 1.2 s, length 0.35 s) the reload finishes
+  instantly and only the rounds drawn by it become gold; outside the window
+  the remaining time is multiplied by `failed_reload_penalty` (1.5). The bar
+  is monotonic — it freezes at the failure and runs the extended tail, so it
+  slows but never jumps back. No press completes normally.
+- Gold rounds fire first at `damage + active_reload_damage_bonus` (3.0). A
+  weapon switch cancels the reload without moving ammo.
+- The signals seam is `reload_started(reload_time, window_start,
+  window_length)`, `reload_completed`, `reload_cancelled`,
+  `active_reload_succeeded` and `active_reload_failed`, with `is_reloading`
+  and `reload_progress` as state; `CurrentEquipment` consumes them.
+- Reload start plays `reload_start_sound` and ejects a `MagazineEject` body
+  from the ejection socket; completion plays `reload_complete_sound`. Success
+  and failure stings live on `PlayerSFX`, and the failed tail uses
+  `reload_fail_loop_sound`, which takes over the same player from the sting.
+  All streams are unassigned in the scenes.
+- `PlayerWeapon` reaches the weapon only through `PlayerModel` delegators
+  (`play_reload_sound`, `play_magazine_eject`); do not reach into the weapon
+  socket.
 
 ### Impact effects
 
@@ -584,7 +680,7 @@ Profiles:
 - `trimesh`: concave collision for corners, ramps, stairs, and openings;
   static geometry only under Jolt.
 - `convex`: vehicles and the default prop fallback.
-- `none`: characters, weapons, bullets, interactables, and VFX.
+- `none`: characters, weapons, magazines, bullets, interactables, and VFX.
 
 Generated structure is normally a `CollisionBody` (`StaticBody3D`) with a
 `CollisionShape` below each applicable `MeshInstance3D`. Nodes marked
@@ -614,7 +710,8 @@ itself; reimport the affected assets and rerun validation.
 The `crate-*` rule was added for the loot crates: their generated layer-1
 collision blocked the crate's own line-of-sight ray, so only the scene's
 `StaticBody3D` collides. The three crate GLBs were reimported after that
-profile edit.
+profile edit. The `magazine-*` entries join the same `none` rule for the
+magazine models, and the magazine GLB was reimported.
 
 ## Occluded-entity outlines
 
@@ -887,10 +984,15 @@ godot --headless --path . --check-only --script res://scripts/ui_control_utils.g
 # Parse-check item, inventory, HUD, and weapon-effect scripts.
 godot --headless --path . --check-only --script res://data/schema/item_data.gd
 godot --headless --path . --check-only --script res://data/schema/weapon_data.gd
+godot --headless --path . --check-only --script res://data/schema/magazine_data.gd
+godot --headless --path . --check-only --script res://data/schema/loot_table.gd
+godot --headless --path . --check-only --script res://data/schema/loot_entry.gd
 godot --headless --path . --check-only --script res://data/schema/impact_data.gd
 godot --headless --path . --check-only --script res://entities/weapon_visual.gd
+godot --headless --path . --check-only --script res://effects/weapons/magazine_eject.gd
 godot --headless --path . --check-only --script res://entities/item.gd
 godot --headless --path . --check-only --script res://entities/crate.gd
+godot --headless --path . --check-only --script res://entities/loot_spawner.gd
 godot --headless --path . --check-only --script res://entities/player/player_inventory.gd
 godot --headless --path . --check-only --script res://entities/player/player_interaction.gd
 godot --headless --path . --check-only --script res://entities/player/player_weapon.gd
@@ -903,6 +1005,7 @@ godot --headless --path . --check-only --script res://entities/hostile/sound_eff
 godot --headless --path . --check-only --script res://scripts/one_shot_effect_3d.gd
 godot --headless --path . --check-only --script res://ui/hud.gd
 godot --headless --path . --check-only --script res://ui/hud_sfx.gd
+godot --headless --path . --check-only --script res://ui/current_equipment.gd
 godot --headless --path . --check-only --script res://ui/hurt_overlay.gd
 godot --headless --path . --check-only --script res://ui/inventory_window.gd
 godot --headless --path . --check-only --script res://ui/loot_description.gd
@@ -953,7 +1056,13 @@ and player event sounds should play on each mapped action. Hurt feedback should
 scale with health (subtle at full, insistent when low), both bars should track,
 sprint should drain faster and recover slower when encumbered, movement should
 slow below 10% stamina and 15% health, and death should play the `die` clip and
-death SFX before the level reloads about 3 s later.
+death SFX before the level reloads about 3 s later. Cartridge counters should
+grey from the right and spend gold before normal rounds, with the notch and
+pointer moving together, the pointer slowing through a failed tail, and a brief
+success flash before the bar hides. Reload starts should eject a magazine;
+per-weapon reload sounds and active-reload stings stay silent until streams are
+assigned. The loot spawner should drop a magazine at level start, its tooltip
+should show live rounds and weight, and emptied magazines should disappear.
 
 Parse-checking does not validate prose. Doc comments carry the behaviour
 contracts for shared modules, so keep each file-level `##` block naming the

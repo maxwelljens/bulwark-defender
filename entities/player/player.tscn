@@ -23,6 +23,9 @@
 [ext_resource type="AudioStream" uid="uid://dv7cqd0weqnwu" path="res://audio/pain/die1.wav" id="13_ghoj8"]
 [ext_resource type="AudioStream" uid="uid://l3y55tbsbjtv" path="res://audio/pain/die2.wav" id="14_t1t22"]
 [ext_resource type="AudioStream" uid="uid://bhjhjqmdg5w0k" path="res://audio/pain/die3.wav" id="15_50fht"]
+[ext_resource type="AudioStream" uid="uid://dnk3whol8bdxv" path="res://audio/impacts/impactMetal_heavy_002.ogg" id="16_wuv6x"]
+[ext_resource type="AudioStream" uid="uid://d2u2i75wd6brs" path="res://audio/impacts/impactPlate_heavy_001.ogg" id="17_qpopc"]
+[ext_resource type="AudioStream" uid="uid://cuwn54o77e5w2" path="res://audio/ui/rollover1.ogg" id="18_wq0jh"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wvtmh"]
 streams_count = 8
@@ -68,6 +71,9 @@ script = ExtResource("7_sfx")
 hurt_sound = SubResource("AudioStreamRandomizer_wvtmh")
 pickup_sound = ExtResource("12_we0b7")
 death_sound = SubResource("AudioStreamRandomizer_vp4bf")
+active_reload_success_sound = ExtResource("16_wuv6x")
+active_reload_fail_sound = ExtResource("17_qpopc")
+reload_fail_loop_sound = ExtResource("18_wq0jh")
 
 [node name="AudioListener3D" type="AudioListener3D" parent="." unique_id=697514419]
 doppler_tracking = 2
@@ -84,7 +90,8 @@ shape = SubResource("CapsuleShape3D_fmu24")
 
 [node name="PlayerModel" parent="." unique_id=794062464 instance=ExtResource("2_sglur")]
 
-[node name="HUD" parent="." unique_id=647397456 instance=ExtResource("3_sglur")]
+[node name="HUD" parent="." unique_id=647397456 node_paths=PackedStringArray("weapon") instance=ExtResource("3_sglur")]
+weapon = NodePath("../Weapon")
 
 [node name="Inventory" type="Node" parent="." unique_id=1173004821 node_paths=PackedStringArray("body", "model")]
 script = ExtResource("2_inv")
@@ -104,13 +111,14 @@ inventory = NodePath("../Inventory")
 hud = NodePath("../HUD")
 sfx = NodePath("../SFX")
 
-[node name="Weapon" type="Node" parent="." unique_id=217947083 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud")]
+[node name="Weapon" type="Node" parent="." unique_id=217947083 node_paths=PackedStringArray("body", "camera", "model", "inventory", "hud", "sfx")]
 script = ExtResource("4_fx")
 body = NodePath("..")
 camera = NodePath("../Camera3D")
 model = NodePath("../PlayerModel")
 inventory = NodePath("../Inventory")
 hud = NodePath("../HUD")
+sfx = NodePath("../SFX")
 
 [node name="VisionMask" parent="." unique_id=1819492486 instance=ExtResource("6_vmask")]
 visible = false

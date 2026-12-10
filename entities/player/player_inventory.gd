@@ -4,8 +4,10 @@ extends Node
 ## Retains carried Item nodes as children and tracks a compact grid,
 ## equipment slots and the active weapon.
 ##
-## Items are never duplicated or freed here: pickup reparents the existing
-## node so ammo and other state survive, and drop hands it back to the world.
+## Items are never duplicated: pickup reparents the existing node so ammo and
+## other state survive, and drop hands it back to the world. The two documented
+## exceptions are consuming an item and an emptied magazine drawn by
+## draw_reserve_rounds.
 ## The typed can_move_to_*/move_to_* methods are the drag/drop interface; the
 ## UI keeps no knowledge of grid or slot internals.
 
@@ -185,6 +187,52 @@ func drop_item(item: Item) -> bool:
 ## Stops tracking item without touching the world: the caller owns disposal.
 ## Returns whether the item was tracked.
 func remove_item(item: Item) -> bool:
+	if not _untrack(item):
+		return false
+	changed.emit()
+	return true
+
+
+## Sum of live rounds in carried magazines of that calibre (grid + equipment).
+func reserve_rounds(caliber: String) -> int:
+	var total := 0
+	for item in _tracked_items():
+		if _is_magazine(item, caliber):
+			total += item.rounds_in_magazine
+	return total
+
+
+## Draws up to amount rounds, most depleted magazine first. A magazine emptied
+## by the draw is removed and freed — the second documented exception to the
+## retained-node rule, alongside consume. Returns the rounds actually drawn.
+func draw_reserve_rounds(caliber: String, amount: int) -> int:
+	var magazines: Array[Item] = []
+	for item in _tracked_items():
+		if _is_magazine(item, caliber):
+			magazines.append(item)
+	magazines.sort_custom(
+		func(a: Item, b: Item) -> bool: return a.rounds_in_magazine < b.rounds_in_magazine
+	)
+	var drawn := 0
+	for magazine in magazines:
+		if drawn >= amount:
+			break
+		var take := mini(magazine.rounds_in_magazine, amount - drawn)
+		if take <= 0:
+			continue
+		# Written directly so the single changed at the end covers the whole draw.
+		magazine.rounds_in_magazine -= take
+		drawn += take
+		if magazine.rounds_in_magazine <= 0:
+			_untrack(magazine)
+			magazine.queue_free()
+	if drawn > 0:
+		changed.emit()
+	return drawn
+
+
+## Stops tracking item without emitting changed; false when untracked already.
+func _untrack(item: Item) -> bool:
 	if item == null or not contains(item):
 		return false
 
@@ -197,8 +245,22 @@ func remove_item(item: Item) -> bool:
 
 	if item.changed.is_connected(changed.emit):
 		item.changed.disconnect(changed.emit)
-	changed.emit()
 	return true
+
+
+## Every tracked item: grid first, then the four equipment slots.
+func _tracked_items() -> Array[Item]:
+	var items: Array[Item] = []
+	items.assign(_grid)
+	for item: Item in [_primary, _secondary, _vest, _backpack]:
+		if item != null:
+			items.append(item)
+	return items
+
+
+func _is_magazine(item: Item, caliber: String) -> bool:
+	var magazine := item.data as MagazineData
+	return magazine != null and magazine.caliber == caliber
 
 
 func _move_to_grid(item: Item, index: int) -> bool:
@@ -344,6 +406,6 @@ func _is_equipment_slot(slot: int) -> bool:
 
 
 func _weight_of(item: Item) -> float:
-	if item == null or item.data == null:
+	if item == null:
 		return 0.0
-	return item.data.weight
+	return item.get_weight()

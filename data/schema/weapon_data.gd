@@ -21,6 +21,23 @@ extends ItemData
 ## Distance beyond which the shot is inaudible.
 @export var fire_max_distance: float = 80.0
 
+@export_group("Reload")
+## Seconds for a full reload with no active-reload attempt.
+@export var reload_time: float = 2.2
+## Multiplier applied to the remaining reload time when an active reload fails.
+## 1.5 means the un-finished half takes half again as long.
+@export var failed_reload_penalty: float = 1.5
+## Seconds into the reload where the active-reload window opens.
+@export var active_reload_window_start: float = 1.2
+## Seconds the active-reload window stays open.
+@export var active_reload_window_length: float = 0.35
+## Extra damage carried by each round loaded through a successful active reload.
+@export var active_reload_damage_bonus: float = 3.0
+## Played at the weapon when the reload starts.
+@export var reload_start_sound: AudioStream
+## Played at the weapon when the reload completes.
+@export var reload_complete_sound: AudioStream
+
 @export_group("Combat")
 ## Damage per body hit.
 @export var damage: float = 20.0

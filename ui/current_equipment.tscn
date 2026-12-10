@@ -1,0 +1,187 @@
+[gd_scene format=3 uid="uid://bqwvh0uc2h8mx"]
+
+[ext_resource type="Script" uid="uid://dsahxp5n6kaib" path="res://ui/current_equipment.gd" id="1_ceg"]
+[ext_resource type="Texture2D" uid="uid://dcb8dworg8k64" path="res://ui/img/windows/extra/double/bar_shadow_square_outline_small_square.png" id="4_q43x7"]
+[ext_resource type="Theme" uid="uid://bossxntj1pav7" path="res://ui/window_title.tres" id="6_so1yu"]
+[ext_resource type="Texture2D" uid="uid://c7rhvqnvry1dx" path="res://ui/img/icons/rounded/no-padding/64px/white/3-gear/bullet.png" id="16_4sr2e"]
+[ext_resource type="Texture2D" uid="uid://dsfttnj6hffu7" path="res://ui/img/icons/rounded/no-padding/64px/white/8-ui/arrow-down.png" id="16_6y3bq"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_11ing"]
+texture = ExtResource("4_q43x7")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="Theme" id="Theme_lsmgg"]
+PanelContainer/styles/panel = SubResource("StyleBoxTexture_11ing")
+RichTextLabel/colors/default_color = Color(0.98039216, 0.98039216, 0.98039216, 1)
+RichTextLabel/colors/font_outline_color = Color(0.15686275, 0.15686275, 0.15686275, 1)
+
+[sub_resource type="Animation" id="Animation_4sr2e"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_vjpmv"]
+resource_name = "reload_failed"
+length = 0.4
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.11372549, 0, 1), Color(1, 0.6561529, 0.59556526, 1), Color(1, 0.11372549, 0, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_o8st7"]
+resource_name = "reload_succeeded"
+length = 0.15
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.15),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(0.627451, 1, 0, 1)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_o8st7"]
+_data = {
+&"RESET": SubResource("Animation_4sr2e"),
+&"reload_failed": SubResource("Animation_vjpmv"),
+&"reload_succeeded": SubResource("Animation_o8st7")
+}
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fmu24"]
+atlas = ExtResource("16_4sr2e")
+region = Rect2(0, 0, 16, 64)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fmu24"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="CurrentEquipment" type="PanelContainer" unique_id=895831071 node_paths=PackedStringArray("name_label", "thumbnail", "ammo_count", "ammo_tick", "ammo_reserve", "reload_timer", "notch", "pointer", "animation_player")]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -163.0
+offset_top = -202.0
+offset_right = 163.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = SubResource("Theme_lsmgg")
+script = ExtResource("1_ceg")
+name_label = NodePath("MarginContainer/VBoxContainer/Name")
+thumbnail = NodePath("MarginContainer/VBoxContainer/HBoxContainer/Thumbnail")
+ammo_count = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/AmmoCount")
+ammo_tick = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/AmmoCount/AmmoTick")
+ammo_reserve = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/AmmoReserve")
+reload_timer = NodePath("MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer")
+notch = NodePath("MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer/ActiveReloadNotch")
+pointer = NodePath("MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer/Pointer")
+animation_player = NodePath("AnimationPlayer")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=712035130]
+libraries/ = SubResource("AnimationLibrary_o8st7")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1444504252]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1199708692]
+layout_mode = 2
+
+[node name="Name" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=1797344688]
+layout_mode = 2
+size_flags_vertical = 3
+theme = ExtResource("6_so1yu")
+text = "---"
+scroll_active = false
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1814180016]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 2.0
+
+[node name="Thumbnail" type="TextureRect" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=584993350]
+layout_mode = 2
+stretch_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=413150986]
+layout_mode = 2
+
+[node name="AmmoReserve" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer" unique_id=160202976]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98039216, 0.98039216, 0.98039216, 1)
+text = "999"
+
+[node name="AmmoCount" type="GridContainer" parent="MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer" unique_id=216663763]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+columns = 30
+
+[node name="AmmoTick" type="TextureRect" parent="MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/AmmoCount" unique_id=1491278114]
+custom_minimum_size = Vector2(5, 20)
+layout_mode = 2
+texture = SubResource("AtlasTexture_fmu24")
+expand_mode = 1
+
+[node name="ReloadSlot" type="Control" parent="MarginContainer/VBoxContainer" unique_id=1441218147]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="ReloadTimer" type="ProgressBar" parent="MarginContainer/VBoxContainer/ReloadSlot" unique_id=744206044]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+show_percentage = false
+
+[node name="ActiveReloadNotch" type="Panel" parent="MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer" unique_id=1695601958]
+modulate = Color(1, 1, 1, 0.5882353)
+layout_mode = 0
+offset_right = 31.0
+offset_bottom = 18.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_fmu24")
+
+[node name="Pointer" type="TextureRect" parent="MarginContainer/VBoxContainer/ReloadSlot/ReloadTimer" unique_id=857137905]
+visible = false
+layout_mode = 0
+offset_left = -8.0
+offset_top = -17.0
+offset_right = 8.0
+offset_bottom = -1.0
+texture = ExtResource("16_6y3bq")
+expand_mode = 1

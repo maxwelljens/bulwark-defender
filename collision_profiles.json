@@ -3,7 +3,7 @@
   "rules": [
     {
       "comment": "Actors, weapons, interactables and VFX: no static collision",
-      "match": ["character-*", "bullet-*", "weapon-*", "blaster-*", "scope*", "silencer*", "clip*", "grenade*", "smoke", "crate-*"],
+      "match": ["character-*", "bullet-*", "weapon-*", "blaster-*", "scope*", "silencer*", "clip*", "magazine-*", "grenade*", "smoke", "crate-*"],
       "profile": "none"
     },
     {

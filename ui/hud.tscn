@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://ulf8rb4c7jcs" path="res://ui/hud.gd" id="2_hud"]
 [ext_resource type="Script" uid="uid://c24hx08kaqqh" path="res://ui/inventory_window.gd" id="3_inv"]
 [ext_resource type="PackedScene" uid="uid://dtp13alivpgvm" path="res://ui/loot_description.tscn" id="4_loot"]
-[ext_resource type="Texture2D" uid="uid://dcb8dworg8k64" path="res://ui/img/windows/extra/double/bar_shadow_square_outline_small_square.png" id="4_q43x7"]
 [ext_resource type="AudioStream" uid="uid://dslwbry6xnbqc" path="res://audio/inventory_open.wav" id="5_3ju8l"]
 [ext_resource type="Texture2D" uid="uid://rog66f7e8g3o" path="res://ui/img/crosshair.png" id="5_cross"]
 [ext_resource type="AudioStream" uid="uid://rx3fxg4qg6ex" path="res://audio/ui/click1.ogg" id="5_xtm2r"]
@@ -29,25 +28,12 @@
 [ext_resource type="Theme" uid="uid://p21so2gtv8m2" path="res://ui/progressbar_green.tres" id="26_nso1x"]
 [ext_resource type="Script" uid="uid://c7btfeitouupx" path="res://ui/hurt_overlay.gd" id="28_hurt"]
 [ext_resource type="Texture2D" uid="uid://bytf08pswfnhe" path="res://ui/img/hurt_overlay.png" id="28_hyw70"]
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_11ing"]
-texture = ExtResource("4_q43x7")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-axis_stretch_horizontal = 1
-axis_stretch_vertical = 1
-
-[sub_resource type="Theme" id="Theme_lsmgg"]
-PanelContainer/styles/panel = SubResource("StyleBoxTexture_11ing")
-RichTextLabel/colors/default_color = Color(0.92156863, 0.85882354, 0.69803923, 1)
-RichTextLabel/colors/font_outline_color = Color(0.15686275, 0.15686275, 0.15686275, 1)
+[ext_resource type="PackedScene" uid="uid://bqwvh0uc2h8mx" path="res://ui/current_equipment.tscn" id="29_ceq"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_fmu24"]
 font = ExtResource("15_u6vop")
 
-[node name="HUD" type="Control" unique_id=647397456 node_paths=PackedStringArray("current_equipment_name", "current_equipment_icon", "current_equipment_ammo", "inventory_window", "sfx", "loot_description", "crosshair", "hurt_overlay", "health_bar", "stamina_bar")]
+[node name="HUD" type="Control" unique_id=647397456 node_paths=PackedStringArray("current_equipment", "inventory_window", "sfx", "loot_description", "crosshair", "hurt_overlay", "health_bar", "stamina_bar")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -57,9 +43,7 @@ grow_vertical = 2
 mouse_behavior_recursive = 1
 theme = ExtResource("1_rbyyf")
 script = ExtResource("2_hud")
-current_equipment_name = NodePath("CurrentEquipment/MarginContainer/VBoxContainer/Name")
-current_equipment_icon = NodePath("CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer/Thumbnail")
-current_equipment_ammo = NodePath("CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer/AmmoCount")
+current_equipment = NodePath("CurrentEquipment")
 inventory_window = NodePath("InventoryWindow")
 sfx = NodePath("SFX")
 loot_description = NodePath("LootDescription")
@@ -93,44 +77,10 @@ expand_mode = 1
 script = ExtResource("28_hurt")
 max_peak_opacity = 0.8
 
-[node name="CurrentEquipment" type="PanelContainer" parent="." unique_id=895831071]
+[node name="CurrentEquipment" parent="." unique_id=895831071 instance=ExtResource("29_ceq")]
 layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 15.0
-offset_top = -146.0
-offset_right = 188.0
-offset_bottom = -15.0
-grow_vertical = 0
-theme = SubResource("Theme_lsmgg")
-
-[node name="MarginContainer" type="MarginContainer" parent="CurrentEquipment" unique_id=1444504252]
-layout_mode = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CurrentEquipment/MarginContainer" unique_id=1199708692]
-layout_mode = 2
-
-[node name="Name" type="RichTextLabel" parent="CurrentEquipment/MarginContainer/VBoxContainer" unique_id=1797344688]
-layout_mode = 2
-size_flags_vertical = 3
-text = "---"
-scroll_active = false
-
-[node name="HBoxContainer" type="HBoxContainer" parent="CurrentEquipment/MarginContainer/VBoxContainer" unique_id=1814180016]
-layout_mode = 2
-size_flags_vertical = 3
-size_flags_stretch_ratio = 2.0
-
-[node name="Thumbnail" type="TextureRect" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=584993350]
-layout_mode = 2
-size_flags_horizontal = 3
-stretch_mode = 2
-
-[node name="AmmoCount" type="RichTextLabel" parent="CurrentEquipment/MarginContainer/VBoxContainer/HBoxContainer" unique_id=81924629]
-layout_mode = 2
-size_flags_horizontal = 3
-scroll_active = false
+offset_top = -200.0
+offset_bottom = -20.0
 
 [node name="InventoryWindow" type="PanelContainer" parent="." unique_id=906308565 node_paths=PackedStringArray("grid", "item_template", "primary_row", "primary_icon", "primary_name", "primary_type", "secondary_row", "secondary_icon", "secondary_name", "secondary_type", "vest_icon", "backpack_icon", "weight_label", "weight_meter", "drop_info", "sfx")]
 layout_mode = 1

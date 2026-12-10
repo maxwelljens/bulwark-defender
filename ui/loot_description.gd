@@ -41,7 +41,9 @@ func _process(delta: float) -> void:
 	position = position.lerp(_target_position(), 1.0 - exp(-follow_speed * delta))
 
 
-func show_item(data: ItemData) -> void:
+## The live item supplies the dynamic weight and the remaining rounds; a bare
+## ItemData still shows its authored weight.
+func show_item(data: ItemData, item: Item = null) -> void:
 	if data == null:
 		clear()
 		return
@@ -53,7 +55,13 @@ func show_item(data: ItemData) -> void:
 	var color: Color = RARITY_COLORS.get(data.rarity, Color.WHITE)
 	rarity_label.text = "[color=#%s]%s[/color]" % [color.to_html(false), data.rarity_label()]
 	type_label.text = "[color=gray]%s[/color]" % data.type_label()
-	description_label.text = "%s\n[i]%s[/i]" % [data.description_text(), _weight_line(data.weight)]
+	var weight := item.get_weight() if item != null else data.weight
+	var lines := PackedStringArray([data.description_text()])
+	var rounds_line := _rounds_line(data, item)
+	if not rounds_line.is_empty():
+		lines.append(rounds_line)
+	lines.append("[i]%s[/i]" % _weight_line(weight))
+	description_label.text = "\n".join(lines)
 	if not visible:
 		position = _target_position()
 	show()
@@ -61,6 +69,15 @@ func show_item(data: ItemData) -> void:
 
 func clear() -> void:
 	hide()
+
+
+## Remaining-ammo line for a magazine; empty for every other item type.
+func _rounds_line(data: ItemData, item: Item) -> String:
+	var magazine := data as MagazineData
+	if magazine == null:
+		return ""
+	var current := item.rounds_in_magazine if item != null else magazine.max_rounds
+	return tr("UI_MAGAZINE_ROUNDS").format({"current": current, "max": magazine.max_rounds})
 
 
 func _weight_line(weight: float) -> String:
