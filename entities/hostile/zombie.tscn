@@ -13,7 +13,7 @@
 [ext_resource type="Script" uid="uid://b5yl7blrnapy5" path="res://scripts/vision_gate.gd" id="6_gate"]
 [ext_resource type="AudioStream" path="res://audio/footsteps/water.tres" id="6_mtstj"]
 [ext_resource type="AudioStream" path="res://audio/footsteps/wood.tres" id="7_2kyah"]
-[ext_resource type="FontFile" uid="uid://d0g2buue0j8ha" path="res://ui/fonts/russo_one/RussoOne-Regular.ttf" id="8_p31hj"]
+[ext_resource type="FontFile" uid="uid://d0g2buue0j8ha" path="res://assets/fonts/russo_one/RussoOne-Regular.ttf" id="8_p31hj"]
 [ext_resource type="AudioStream" uid="uid://4u82guk4clbf" path="res://audio/zombie/zombie-1.wav" id="9_f780p"]
 [ext_resource type="Script" uid="uid://bec8j27g633i1" path="res://entities/hostile/hit_indicator.gd" id="9_gkr24"]
 [ext_resource type="Script" uid="uid://bb4n65g5dm25m" path="res://scripts/glow_dissolve.gd" id="10_dissolve"]

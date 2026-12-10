@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://cskwk3tavs7ro"]
 
-[ext_resource type="Texture2D" uid="uid://cjxynfh6cousk" path="res://ui/img/windows/extra/default/panel_square_screws.png" id="1_dnrhb"]
+[ext_resource type="Texture2D" uid="uid://cjxynfh6cousk" path="res://assets/ui/panels/panel_square_screws.png" id="1_dnrhb"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_7tw8a"]
 texture = ExtResource("1_dnrhb")

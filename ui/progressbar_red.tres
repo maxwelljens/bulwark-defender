@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://bfcqd0qmhi52x"]
 
-[ext_resource type="Texture2D" uid="uid://0r3205rhcib7" path="res://ui/img/windows/red/default/bar_round_large_square.png" id="1_qt8bh"]
+[ext_resource type="Texture2D" uid="uid://0r3205rhcib7" path="res://assets/ui/panels/bar_round_large_square_red.png" id="1_qt8bh"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_22c4j"]
 texture = ExtResource("1_qt8bh")

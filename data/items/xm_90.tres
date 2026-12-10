@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://c6pk58jbsnfn"]
 
-[ext_resource type="Texture2D" uid="uid://bstucfj2rlbfr" path="res://ui/img/items/xm_90.png" id="3_icon"]
-[ext_resource type="PackedScene" path="res://models/weapons/xm_90_visual.tscn" id="4_visual"]
+[ext_resource type="Texture2D" uid="uid://bstucfj2rlbfr" path="res://assets/ui/images/items/xm_90.png" id="3_icon"]
+[ext_resource type="PackedScene" path="res://entities/combat/xm_90_visual.tscn" id="4_visual"]
 [ext_resource type="PackedScene" uid="uid://dylrl36kpe3bn" path="res://effects/weapons/xm_90_muzzle_effect.tscn" id="5_muzzle"]
 [ext_resource type="PackedScene" uid="uid://43crmx8krdbo" path="res://effects/weapons/xm_90_ejection_effect.tscn" id="6_ejection"]
 [ext_resource type="Script" uid="uid://dfnbjus5almdh" path="res://data/schema/weapon_data.gd" id="6_kb3dd"]
 [ext_resource type="AudioStream" uid="uid://brc6bgids0vua" path="res://audio/shots/xm_90_fire.tres" id="7_fire"]
-[ext_resource type="PackedScene" uid="uid://dyaakxtnvt5v6" path="res://entities/projectiles/projectile.tscn" id="8_projectile"]
+[ext_resource type="PackedScene" uid="uid://dyaakxtnvt5v6" path="res://entities/combat/projectile.tscn" id="8_projectile"]
 
 [resource]
 script = ExtResource("6_kb3dd")

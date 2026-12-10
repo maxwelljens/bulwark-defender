@@ -1,8 +1,0 @@
-[gd_scene load_steps=3 format=3 uid="uid://bmuhm7clqyiwo"]
-
-[ext_resource type="Script" path="res://entities/loot_spawner.gd" id="1_spawner"]
-[ext_resource type="Resource" path="res://data/loot/loot_table.tres" id="2_table"]
-
-[node name="LootSpawner" type="Node3D" unique_id=1909420326]
-script = ExtResource("1_spawner")
-loot_table = ExtResource("2_table")

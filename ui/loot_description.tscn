@@ -4,8 +4,8 @@
 [ext_resource type="Script" uid="uid://ct7cdtbjs22oi" path="res://ui/loot_description.gd" id="2_loot"]
 [ext_resource type="Theme" uid="uid://bossxntj1pav7" path="res://ui/window_title.tres" id="3_j1ob4"]
 [ext_resource type="Theme" uid="uid://cskwk3tavs7ro" path="res://ui/panel_a.tres" id="3_ukn4u"]
-[ext_resource type="Texture2D" uid="uid://be5q1ajvciior" path="res://ui/img/icons/rounded/no-padding/64px/white/2-items/star-coin-02.png" id="4_e2vis"]
-[ext_resource type="Texture2D" uid="uid://cup876mo77k6d" path="res://ui/img/icons/rounded/no-padding/64px/white/8-ui/settings-02.png" id="5_vkhhd"]
+[ext_resource type="Texture2D" uid="uid://be5q1ajvciior" path="res://assets/ui/icons/star-coin-02.png" id="4_e2vis"]
+[ext_resource type="Texture2D" uid="uid://cup876mo77k6d" path="res://assets/ui/icons/settings-02.png" id="5_vkhhd"]
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_fmu24"]
 size = Vector2(64, 64)

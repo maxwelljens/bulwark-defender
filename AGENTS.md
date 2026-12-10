@@ -66,19 +66,19 @@ focused game.
 | `entities/player/player_stats.gd` | `PlayerStats`: health/stamina owner, damage entry, death signal, encumbrance modifiers, minimal status hook |
 | `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot lock, and the reload/active-reload state machine |
 | `entities/player/player_vision.gd` | `PlayerVision`: cursor-aim heading, eye-height physics ray fan, `VisionMask` updates, and lit-region gating of `VisionGate` entities |
-| `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, per-surface `impact_surface` presentation, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
+| `entities/combat/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, per-surface `impact_surface` presentation, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
 | `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee strike, damage handling, death and death dissolve |
 | `entities/hostile/zombie_hitbox.gd` | Critical head hurtbox on the hostile_head layer, read by crosshair rays only |
 | `entities/hostile/footsteps_3d.gd` | Positional zombie footsteps: audio stream, surface pools and playback |
 | `entities/hostile/speech_3d.gd` / `sound_effects_3d.gd` | Chance/delay-gated zombie speech and combat sound effects |
-| `entities/item.gd` / `entities/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` (editor model preview), retains magazine state and gold rounds, and weights magazines by rounds left |
-| `entities/crate.gd` / `entities/crate.tscn` | Interactable loot crate: variant model, lid animation, ballistic item deploy, `_roll_loot` extension point |
-| `entities/loot_spawner.gd` / `loot_spawner.tscn` | `LootSpawner`: weighted rolls at its position, startup spawn, XZ scatter, editor marker (radius/height) + icon, `spawned(item)` signal |
+| `entities/loot/item.gd` / `entities/loot/item.tscn` | World loot `RigidBody3D`; builds its model from `ItemData` (editor model preview), retains magazine state and gold rounds, and weights magazines by rounds left |
+| `entities/loot/crate.gd` / `entities/loot/crate.tscn` | Interactable loot crate: variant model, lid animation, ballistic item deploy, `_roll_loot` extension point, editor preview (variant model + facing/arc marker) |
+| `entities/loot/loot_spawner.gd` / `entities/loot/loot_spawner.tscn` | `LootSpawner`: weighted rolls at its position, startup spawn, XZ scatter, editor marker (radius/height) + icon, `spawned(item)` signal |
 | `data/schema/item_data.gd` / `weapon_data.gd` | Data-driven item and firearm definitions, including consumable use and reload tuning |
 | `data/schema/magazine_data.gd` | `MagazineData`: detachable magazine (calibre, `max_rounds`, full-weight authored) |
 | `data/schema/loot_table.gd` / `loot_entry.gd` | `LootTable` / `LootEntry`: weighted item rolls |
 | `data/schema/impact_data.gd` | `ImpactData`: per-surface projectile effect and sound definition |
-| `entities/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, weapon data, shot presentation, reload sound and magazine eject |
+| `entities/combat/weapon_visual.gd` | `WeaponVisual` wrapper API: muzzle/ejection sockets, weapon data, shot presentation, reload sound and magazine eject |
 | `data/items/` | Item definition resources, currently `xm_90.tres` and `ammo_65mm.tres` |
 | `data/loot/loot_table.tres` | Weighted loot table, currently one magazine entry |
 | `effects/weapons/` | Muzzle and ejection effect scenes |
@@ -92,7 +92,7 @@ focused game.
 | `ui/hurt_overlay.gd` | `HurtOverlay`: health-proportional damage vignette; peak alpha and fade scale with missing health |
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, native drag/drop, right-click use, and drop hint |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip with live magazine rounds and weight |
-| `ui/img/items/` | Item icon textures, currently `xm_90.png` |
+| `assets/ui/images/items/` | Item icon textures, currently `xm_90.png` |
 | `locale/lang.csv` | Translation keys and `pl`/`en` text; imported as `lang.*.translation` |
 | `scripts/occluded_outline.gd` | Reusable occluded-only outline component; per-type colour via its `outline_material` export |
 | `scripts/glow_dissolve.gd` | `GlowDissolve`: death dissolve of a visual root via per-mesh `glow_dissolve.tres` overrides; emits `finished` |
@@ -114,8 +114,11 @@ focused game.
 | `audio/footsteps/` | Footstep sample pools per surface |
 | `audio/shots/` | Weapon fire sample pools, currently `xm_90_fire.tres` |
 | `audio/hits/` | Impact sound pools; currently `flesh_impact.tres` |
+| `assets/ui/` | Referenced UI icons, panel textures and images |
+| `assets/fonts/` | Referenced fonts and their licences |
+| `assets/reference/` | Previews and archived vendor packs; `.gdignore`d from Godot imports |
 | `models/` | Imported GLB assets and their `.import` settings |
-| `models/weapons/` | `WeaponVisual` wrappers around imported weapon GLBs, currently `xm_90_visual.tscn` |
+| `models/weapons/` | Imported weapon and magazine GLBs; runtime wrappers live in `entities/combat/` |
 | `levels/test_level.tscn` | Current integration/test level |
 | `collision_profiles.json` | Ordered asset-to-collision profile rules |
 | `addons/collision_generator/` | Project-owned import pipeline and validation tooling |
@@ -261,7 +264,7 @@ fire interval, projectile scene and speed, noise radius). Definitions live in
 `data/items/` — currently `xm_90.tres` (XM-90, `blaster-d` wrapped by
 `xm_90_visual.tscn`, Common, 4 kg, PRIMARY, 6.5mm, 25 rounds).
 
-- `Item` (`entities/item.tscn`) is a `RigidBody3D` in the `items` group. It
+- `Item` (`entities/loot/item.tscn`) is a `RigidBody3D` in the `items` group. It
   instantiates `ItemData.model_scene` under its `Model` node and owns runtime
   state such as `rounds_in_magazine`.
 - Item nodes are retained, never copied or recreated. Pickup reparents the
@@ -396,7 +399,7 @@ reloads draw rounds from carried magazines (see Reloading and active reload).
 - `WeaponData` adds `muzzle_effect_scene`, `ejection_effect_scene`,
   `fire_sound`, `fire_volume_db`, and `fire_max_distance`.
 - A weapon's `model_scene` should be a scene rooted at `WeaponVisual`
-  (`entities/weapon_visual.gd`). The wrapper owns the `Muzzle` and
+  (`entities/combat/weapon_visual.gd`). The wrapper owns the `Muzzle` and
   `EjectionPort` `Marker3D` sockets and stores the mounted `WeaponData` on
   equip; `WeaponVisual.configure()` stores it for the whole presentation
   (effects and audio). Socket getters fall back to the wrapper transform when a
@@ -461,7 +464,7 @@ Magazines are items, not abstract ammo counts. `MagazineData`
   (`Rounds: {current}/{max}`) for magazines; `hud.gd` passes the `Item` so the
   numbers stay live.
 - `LootTable` / `LootEntry` (`data/loot/loot_table.tres`) roll one `ItemData`
-  by relative weight. `LootSpawner` (`entities/loot_spawner.gd`, instanced in
+  by relative weight. `LootSpawner` (`entities/loot/loot_spawner.gd`, instanced in
   `levels/test_level.tscn`) rolls `spawn_count` items at startup from its
   position with an XZ `spawn_radius` scatter, releases them `spawn_height`
   above itself with a random full-range Euler orientation, and emits
@@ -508,7 +511,7 @@ reserve has rounds for its calibre; reloading blocks fire.
 
 Projectile hit presentation is data-driven per surface.
 
-- `Projectile` (`entities/projectiles/projectile.tscn`) holds
+- `Projectile` (`entities/combat/projectile.tscn`) holds
   `impacts: Array[ImpactData]`; there is no generic `impact_effect_scene`.
   `ImpactData` (`data/schema/impact_data.gd`) pairs a `surface` `StringName`
   with an `effect_scene`, a `sound` (`AudioStreamRandomizer` pools are valid)
@@ -536,7 +539,7 @@ Projectile hit presentation is data-driven per surface.
 
 ## Loot crates
 
-`entities/crate.gd` / `crate.tscn` is a `StaticBody3D` loot container that
+`entities/loot/crate.gd` / `entities/loot/crate.tscn` is a `StaticBody3D` loot container that
 opens once through the duck-typed `interact()`: it plays the GLB's `open` lid
 clip and `OpenSound`, then delivers the loot **sequentially** — every
 `deploy_delay` (0.6 s) it restarts `SmokeEffect`, plays `DeploySound` and
@@ -550,6 +553,13 @@ OPENING → EMPTY, and a second `interact()` is a no-op.
   centred on the crate's front (-Z) at 1.5–3.5 m/s with 3–4 m/s upward and
   slight spin; rotate the crate instance to aim the arc, and set
   `deploy_arc_degrees = 360` for a full circle.
+- `@tool`: the editor previews the `crate_type` variant under `CrateModel` and
+  draws a facing marker on the crate root — a bold arrow along the front (-Z)
+  plus the `deploy_arc_degrees` fan, so the loot heading reads at a glance even
+  though the variant GLB is itself yawed 180° inside `CrateModel`. The preview
+  and marker are `owner = null`, rebuilt by `_refresh_preview()` from the
+  `crate_type` / `deploy_arc_degrees` setters, and never saved; `_ready` returns
+  early in the editor so the model append and collision fit stay runtime-only.
 - `_roll_loot(count)` is the single extension point for future weighted loot
   tables; today it always returns `data/items/xm_90.tres`.
 - The crate's `StaticBody3D` collides on layer **9** (world + item) so the item
@@ -988,15 +998,15 @@ godot --headless --path . --check-only --script res://data/schema/magazine_data.
 godot --headless --path . --check-only --script res://data/schema/loot_table.gd
 godot --headless --path . --check-only --script res://data/schema/loot_entry.gd
 godot --headless --path . --check-only --script res://data/schema/impact_data.gd
-godot --headless --path . --check-only --script res://entities/weapon_visual.gd
+godot --headless --path . --check-only --script res://entities/combat/weapon_visual.gd
 godot --headless --path . --check-only --script res://effects/weapons/magazine_eject.gd
-godot --headless --path . --check-only --script res://entities/item.gd
-godot --headless --path . --check-only --script res://entities/crate.gd
-godot --headless --path . --check-only --script res://entities/loot_spawner.gd
+godot --headless --path . --check-only --script res://entities/loot/item.gd
+godot --headless --path . --check-only --script res://entities/loot/crate.gd
+godot --headless --path . --check-only --script res://entities/loot/loot_spawner.gd
 godot --headless --path . --check-only --script res://entities/player/player_inventory.gd
 godot --headless --path . --check-only --script res://entities/player/player_interaction.gd
 godot --headless --path . --check-only --script res://entities/player/player_weapon.gd
-godot --headless --path . --check-only --script res://entities/projectiles/projectile.gd
+godot --headless --path . --check-only --script res://entities/combat/projectile.gd
 godot --headless --path . --check-only --script res://entities/hostile/zombie.gd
 godot --headless --path . --check-only --script res://entities/hostile/zombie_hitbox.gd
 godot --headless --path . --check-only --script res://entities/hostile/footsteps_3d.gd

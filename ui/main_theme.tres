@@ -1,12 +1,12 @@
 [gd_resource type="Theme" format=3 uid="uid://dnqw4hntkc13m"]
 
-[ext_resource type="FontFile" uid="uid://dh30ikpanv18e" path="res://ui/fonts/ibm_plex/IBMPlexSans-Regular.ttf" id="1_joxlk"]
-[ext_resource type="Texture2D" uid="uid://d2eh757gybrup" path="res://ui/img/windows/extra/default/panel_glass_screws.png" id="2_47as2"]
-[ext_resource type="FontFile" uid="uid://bupukcy63c827" path="res://ui/fonts/ibm_plex/IBMPlexSans-Bold.ttf" id="2_lsmgg"]
-[ext_resource type="FontFile" uid="uid://qhuu7fuhavmv" path="res://ui/fonts/ibm_plex/IBMPlexSans-BoldItalic.ttf" id="3_11ing"]
-[ext_resource type="Texture2D" uid="uid://cqo7w506owkq2" path="res://ui/img/windows/grey/default/bar_round_large_square.png" id="3_47as2"]
-[ext_resource type="Texture2D" uid="uid://13jwmbiylb56" path="res://ui/img/windows/yellow/default/bar_round_large_square.png" id="4_5itkh"]
-[ext_resource type="FontFile" uid="uid://c1iv021vlb3l3" path="res://ui/fonts/ibm_plex/IBMPlexSans-Italic.ttf" id="4_47as2"]
+[ext_resource type="FontFile" uid="uid://dh30ikpanv18e" path="res://assets/fonts/ibm_plex/IBMPlexSans-Regular.ttf" id="1_joxlk"]
+[ext_resource type="Texture2D" uid="uid://d2eh757gybrup" path="res://assets/ui/panels/panel_glass_screws.png" id="2_47as2"]
+[ext_resource type="FontFile" uid="uid://bupukcy63c827" path="res://assets/fonts/ibm_plex/IBMPlexSans-Bold.ttf" id="2_lsmgg"]
+[ext_resource type="FontFile" uid="uid://qhuu7fuhavmv" path="res://assets/fonts/ibm_plex/IBMPlexSans-BoldItalic.ttf" id="3_11ing"]
+[ext_resource type="Texture2D" uid="uid://cqo7w506owkq2" path="res://assets/ui/panels/bar_round_large_square_grey.png" id="3_47as2"]
+[ext_resource type="Texture2D" uid="uid://13jwmbiylb56" path="res://assets/ui/panels/bar_round_large_square_yellow.png" id="4_5itkh"]
+[ext_resource type="FontFile" uid="uid://c1iv021vlb3l3" path="res://assets/fonts/ibm_plex/IBMPlexSans-Italic.ttf" id="4_47as2"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vp4bf"]
 texture = ExtResource("2_47as2")

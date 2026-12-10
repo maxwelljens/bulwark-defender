@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://bqwvh0uc2h8mx"]
 
 [ext_resource type="Script" uid="uid://dsahxp5n6kaib" path="res://ui/current_equipment.gd" id="1_ceg"]
-[ext_resource type="Texture2D" uid="uid://dcb8dworg8k64" path="res://ui/img/windows/extra/double/bar_shadow_square_outline_small_square.png" id="4_q43x7"]
+[ext_resource type="Texture2D" uid="uid://dcb8dworg8k64" path="res://assets/ui/panels/bar_shadow_square_outline_small_square.png" id="4_q43x7"]
 [ext_resource type="Theme" uid="uid://bossxntj1pav7" path="res://ui/window_title.tres" id="6_so1yu"]
-[ext_resource type="Texture2D" uid="uid://c7rhvqnvry1dx" path="res://ui/img/icons/rounded/no-padding/64px/white/3-gear/bullet.png" id="16_4sr2e"]
-[ext_resource type="Texture2D" uid="uid://dsfttnj6hffu7" path="res://ui/img/icons/rounded/no-padding/64px/white/8-ui/arrow-down.png" id="16_6y3bq"]
+[ext_resource type="Texture2D" uid="uid://c7rhvqnvry1dx" path="res://assets/ui/icons/bullet.png" id="16_4sr2e"]
+[ext_resource type="Texture2D" uid="uid://dsfttnj6hffu7" path="res://assets/ui/icons/arrow-down.png" id="16_6y3bq"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_11ing"]
 texture = ExtResource("4_q43x7")

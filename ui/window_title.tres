@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://bossxntj1pav7"]
 
-[ext_resource type="FontFile" uid="uid://d0g2buue0j8ha" path="res://ui/fonts/russo_one/RussoOne-Regular.ttf" id="1_rcdkx"]
+[ext_resource type="FontFile" uid="uid://d0g2buue0j8ha" path="res://assets/fonts/russo_one/RussoOne-Regular.ttf" id="1_rcdkx"]
 
 [resource]
 Label/colors/font_color = Color(1, 1, 1, 1)
