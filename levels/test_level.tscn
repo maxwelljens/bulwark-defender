@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://dg2cn7xvrqy2e"]
 
-[ext_resource type="PackedScene" uid="uid://cqmusl0np6mmd" path="res://models/wall-corner.glb" id="1_w7r7j"]
-[ext_resource type="PackedScene" uid="uid://bh2w6ds8qshu0" path="res://models/wall-corner-column.glb" id="2_o6mel"]
-[ext_resource type="PackedScene" uid="uid://dlgclvbkcpnta" path="res://models/wall-corner-column-bottom.glb" id="3_e7anx"]
-[ext_resource type="PackedScene" uid="uid://cf0yo33cdpqrv" path="res://models/wall-window-square-detailed.glb" id="4_ur00s"]
+[ext_resource type="PackedScene" uid="uid://cqmusl0np6mmd" path="res://models/architecture/wall-corner.glb" id="1_w7r7j"]
+[ext_resource type="PackedScene" uid="uid://bh2w6ds8qshu0" path="res://models/architecture/wall-corner-column.glb" id="2_o6mel"]
+[ext_resource type="PackedScene" uid="uid://dlgclvbkcpnta" path="res://models/architecture/wall-corner-column-bottom.glb" id="3_e7anx"]
+[ext_resource type="PackedScene" uid="uid://cf0yo33cdpqrv" path="res://models/architecture/wall-window-square-detailed.glb" id="4_ur00s"]
 [ext_resource type="Material" uid="uid://bpe677kd5pfce" path="res://addons/csg_blockout/res/materials/mat_grid_light.tres" id="5_ly3hx"]
-[ext_resource type="PackedScene" uid="uid://dxceklvb5rjat" path="res://models/taxi.glb" id="7_wndkh"]
-[ext_resource type="PackedScene" uid="uid://wt30axtya4ut" path="res://models/wall.glb" id="9_axl34"]
+[ext_resource type="PackedScene" uid="uid://dxceklvb5rjat" path="res://models/vehicles/taxi.glb" id="7_wndkh"]
+[ext_resource type="PackedScene" uid="uid://wt30axtya4ut" path="res://models/architecture/wall.glb" id="9_axl34"]
 [ext_resource type="PackedScene" uid="uid://b07elmckdodl5" path="res://entities/item.tscn" id="9_ly3hx"]
 [ext_resource type="PackedScene" uid="uid://fh1soxge8psm" path="res://entities/player/player.tscn" id="10_4n8tn"]
 [ext_resource type="PackedScene" uid="uid://bqlhvdwfdy0cl" path="res://entities/hostile/zombie.tscn" id="10_wkb0e"]
@@ -112,6 +112,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -8)
 
 [node name="Zombie4" parent="." unique_id=1439869347 instance=ExtResource("10_wkb0e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -7)
+
+[node name="Zombie5" parent="." unique_id=120102534 instance=ExtResource("10_wkb0e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -10)
+
+[node name="Zombie6" parent="." unique_id=918637020 instance=ExtResource("10_wkb0e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -9)
+
+[node name="Zombie7" parent="." unique_id=1819414339 instance=ExtResource("10_wkb0e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)
 
 [node name="Crate" parent="." unique_id=141808488 instance=ExtResource("11_wkb0e")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0, 0, -2)

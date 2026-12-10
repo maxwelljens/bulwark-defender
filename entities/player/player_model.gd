@@ -53,6 +53,8 @@ const FIRE_OVERLAY_PRIORITY := 2
 @export var fire_blend: float = 0.05
 ## Playback speed of the fire overlay.
 @export var fire_clip_speed: float = 1.0
+## One-shot death clip; the corpse pose holds after it ends.
+@export var death_clip: StringName = &"die"
 
 var _weapon_data: WeaponData
 var _weapon_model: Node3D
@@ -62,6 +64,8 @@ var _arm_bone := -1
 var _fire_player: AnimationPlayer
 ## Seconds left before the fixed aim pose may take the right arm back.
 var _fire_time_left := 0.0
+## Set by play_death(); makes locomotion and aim-pose updates no-ops.
+var _dead := false
 
 
 func _ready() -> void:
@@ -76,6 +80,9 @@ func _ready() -> void:
 		if a != null:
 			a.loop_mode = Animation.LOOP_LINEAR
 	anim.play(&"idle")
+	var death := anim.get_animation(death_clip)
+	if death != null:
+		death.loop_mode = Animation.LOOP_NONE
 	_setup_fire_overlay()
 
 
@@ -107,6 +114,8 @@ func _setup_fire_overlay() -> void:
 
 
 func _process(delta: float) -> void:
+	if _dead:
+		return
 	if _fire_time_left > 0.0:
 		_fire_time_left -= delta
 		return
@@ -160,9 +169,23 @@ func pulse_hit_flash() -> void:
 		hit_flash.pulse()
 
 
+## Plays the death clip once on the main player. Locomotion and the aim pose are
+## locked out afterwards so the corpse pose is final; the fire overlay stops.
+func play_death() -> void:
+	if anim == null or _dead:
+		return
+	_dead = true
+	_fire_time_left = 0.0
+	if _fire_player != null:
+		_fire_player.stop()
+	anim.speed_scale = 1.0
+	if anim.has_animation(death_clip):
+		anim.play(death_clip, blend)
+
+
 ## Restarts the upper-body fire overlay. Locomotion keeps running underneath.
 func play_fire_animation() -> void:
-	if _fire_player == null:
+	if _fire_player == null or _dead:
 		return
 	_fire_player.stop()
 	_fire_player.play(fire_clip, fire_blend)
@@ -186,7 +209,7 @@ func _restore_arm_pose() -> void:
 ## Plays a locomotion clip with a crossfade and speed scaling
 ## (scale playback with movement speed to reduce foot sliding).
 func play_clip(clip: StringName, speed_scale: float = 1.0) -> void:
-	if anim == null:
+	if anim == null or _dead:
 		return
 	if anim.current_animation != clip:
 		anim.play(clip, blend)

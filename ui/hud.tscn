@@ -23,6 +23,12 @@
 [ext_resource type="Texture2D" uid="uid://6t51wbxn1esi" path="res://ui/img/icons/rounded/no-padding/64px/white/8-ui/arrow-down-03.png" id="14_mp5xd"]
 [ext_resource type="FontFile" uid="uid://dh30ikpanv18e" path="res://ui/fonts/ibm_plex/IBMPlexSans-Regular.ttf" id="15_u6vop"]
 [ext_resource type="Script" uid="uid://diw5nsvtnhuba" path="res://ui/hud_sfx.gd" id="16_sfx"]
+[ext_resource type="Texture2D" uid="uid://bqkjo47v86oja" path="res://ui/img/icons/rounded/no-padding/64px/white/1-game/hearts.png" id="24_c3smh"]
+[ext_resource type="Texture2D" uid="uid://6lypamcp8si6" path="res://ui/img/icons/rounded/no-padding/64px/white/1-game/stamina.png" id="25_5jwjf"]
+[ext_resource type="Theme" uid="uid://bfcqd0qmhi52x" path="res://ui/progressbar_red.tres" id="25_nso1x"]
+[ext_resource type="Theme" uid="uid://p21so2gtv8m2" path="res://ui/progressbar_green.tres" id="26_nso1x"]
+[ext_resource type="Script" uid="uid://c7btfeitouupx" path="res://ui/hurt_overlay.gd" id="28_hurt"]
+[ext_resource type="Texture2D" uid="uid://bytf08pswfnhe" path="res://ui/img/hurt_overlay.png" id="28_hyw70"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_11ing"]
 texture = ExtResource("4_q43x7")
@@ -41,7 +47,7 @@ RichTextLabel/colors/font_outline_color = Color(0.15686275, 0.15686275, 0.156862
 [sub_resource type="LabelSettings" id="LabelSettings_fmu24"]
 font = ExtResource("15_u6vop")
 
-[node name="HUD" type="Control" unique_id=647397456 node_paths=PackedStringArray("current_equipment_name", "current_equipment_icon", "current_equipment_ammo", "inventory_window", "sfx", "loot_description", "crosshair")]
+[node name="HUD" type="Control" unique_id=647397456 node_paths=PackedStringArray("current_equipment_name", "current_equipment_icon", "current_equipment_ammo", "inventory_window", "sfx", "loot_description", "crosshair", "hurt_overlay", "health_bar", "stamina_bar")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -58,6 +64,9 @@ inventory_window = NodePath("InventoryWindow")
 sfx = NodePath("SFX")
 loot_description = NodePath("LootDescription")
 crosshair = NodePath("Crosshair")
+hurt_overlay = NodePath("HurtOverlay")
+health_bar = NodePath("HealthStamina/HealthHBox/HealthBar")
+stamina_bar = NodePath("HealthStamina/StaminaBox/StaminaBar")
 crosshair_locked_texture = ExtResource("6_crosslocked")
 
 [node name="SFX" type="AudioStreamPlayer" parent="." unique_id=277520454]
@@ -70,6 +79,19 @@ unequip_sound = ExtResource("6_x3e77")
 hold_sound = ExtResource("7_exqf6")
 place_sound = ExtResource("8_3ju8l")
 drop_sound = ExtResource("9_b1px6")
+
+[node name="HurtOverlay" type="TextureRect" parent="." unique_id=1146669572]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("28_hyw70")
+expand_mode = 1
+script = ExtResource("28_hurt")
+max_peak_opacity = 0.8
 
 [node name="CurrentEquipment" type="PanelContainer" parent="." unique_id=895831071]
 layout_mode = 1
@@ -337,6 +359,7 @@ texture = ExtResource("5_cross")
 expand_mode = 2
 
 [node name="DropInfo" type="Panel" parent="." unique_id=1243862826]
+visible = false
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -375,3 +398,48 @@ text = "UI_DROP_INFO"
 label_settings = SubResource("LabelSettings_fmu24")
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="HealthStamina" type="VBoxContainer" parent="." unique_id=627566885]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -113.0
+offset_top = 18.0
+offset_right = 113.0
+offset_bottom = 64.0
+grow_horizontal = 2
+
+[node name="HealthHBox" type="HBoxContainer" parent="HealthStamina" unique_id=1212886560]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="HealthIcon" type="TextureRect" parent="HealthStamina/HealthHBox" unique_id=401318640]
+custom_maximum_size = Vector2(20, 20)
+layout_mode = 2
+texture = ExtResource("24_c3smh")
+
+[node name="HealthBar" type="ProgressBar" parent="HealthStamina/HealthHBox" unique_id=1926886054]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme = ExtResource("25_nso1x")
+value = 20.0
+show_percentage = false
+
+[node name="StaminaBox" type="HBoxContainer" parent="HealthStamina" unique_id=296502731]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StaminaBar" type="ProgressBar" parent="HealthStamina/StaminaBox" unique_id=981675100]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme = ExtResource("26_nso1x")
+value = 50.0
+show_percentage = false
+
+[node name="StaminaIcon" type="TextureRect" parent="HealthStamina/StaminaBox" unique_id=1047197375]
+custom_maximum_size = Vector2(20, 20)
+layout_mode = 2
+texture = ExtResource("25_5jwjf")

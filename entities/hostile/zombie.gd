@@ -2,7 +2,14 @@
 class_name Zombie
 extends CharacterBody3D
 ## First-pass zombie: senses the player, navigates to them, and plays a melee
-## attack that reports a zero-damage strike to the player's combat entry point.
+## attack that deals attack_damage through the player's take_damage entry
+## point. Future bleeding will be inflicted from that same strike through
+## PlayerStats.inflict_status.
+##
+## Movement is routed through the NavigationAgent3D avoidance simulation while
+## avoidance is enabled: agent.velocity carries the desired velocity and the
+## velocity_computed safe velocity is what moves the body. No state may call
+## move_and_slide() directly in that mode, or the safe velocity is fought.
 
 signal player_spotted
 signal attack_performed
@@ -47,6 +54,8 @@ const DEATH_CLEANUP_DELAY := 3.0
 @export var turn_speed: float = 8.0
 @export var attack_range: float = 0.8
 @export var attack_interval: float = 1.1
+## Damage per melee strike, applied through the player's combat entry point.
+@export var attack_damage: float = 12.0
 ## Radius around the spawn point a straggler wanders within.
 @export var straggler_pace_radius: float = 2.0
 @export var straggler_pace_interval: float = 6.0
@@ -79,6 +88,8 @@ func _ready() -> void:
 	if agent == null or anim == null or vision_area == null:
 		push_error("Zombie: assign the agent, anim and vision_area exports.")
 		set_physics_process(false)
+		return
+	agent.velocity_computed.connect(_on_velocity_computed)
 
 
 func _physics_process(delta: float) -> void:
@@ -167,10 +178,10 @@ func _attack() -> void:
 		sound_effects.play_attack()
 	if speech != null:
 		speech.play_event(ZombieSpeech3D.Event.ATTACK)
-	# The melee is presentation only for now: report a zero-damage strike through
-	# the shared combat protocol so the player can play hit feedback.
+	# Route the strike through the shared combat protocol so the player applies
+	# real damage (health, hit feedback, future bleeding).
 	if _player != null and _player.has_method(CombatContract.TAKE_DAMAGE):
-		_player.call(CombatContract.TAKE_DAMAGE, 0.0, false)
+		_player.call(CombatContract.TAKE_DAMAGE, attack_damage, false)
 	attack_performed.emit()
 
 
@@ -186,6 +197,11 @@ func _die() -> void:
 		vision_area.set_deferred(&"monitoring", false)
 	if hearing_area != null:
 		hearing_area.set_deferred(&"monitoring", false)
+	if agent != null:
+		# Leave the avoidance simulation: an inert corpse must not be dodged as
+		# if it were still chasing. Deferred so the server is not touched from
+		# inside a damage call; the callback is dead-gated until it lands.
+		agent.set_deferred(&"avoidance_enabled", false)
 	velocity = Vector3.ZERO
 	# The body stops calling move_and_slide, so get_real_velocity() keeps its
 	# last value and the stride tracker would keep emitting steps forever.
@@ -265,22 +281,56 @@ func _move_along_path(speed: float, delta: float) -> void:
 			if offset.length_squared() > 0.01:
 				direction = offset
 				break
+	var desired := Vector3.ZERO
 	if direction.length_squared() > 0.0001:
 		direction = direction.normalized()
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+		desired = direction * speed
 		rotation.y = lerp_angle(
 			rotation.y,
 			atan2(-direction.x, -direction.z),
 			1.0 - exp(-turn_speed * delta),
 		)
+	_apply_horizontal_velocity(desired, delta)
+
+
+## Applies the desired horizontal velocity. With avoidance enabled the agent is
+## the only mover: the intent goes into agent.velocity and _on_velocity_computed
+## performs the move, so nothing else calls move_and_slide() in that mode.
+func _apply_horizontal_velocity(desired: Vector3, delta: float) -> void:
+	_fall(delta)
+	if agent.avoidance_enabled:
+		agent.velocity = Vector3(desired.x, velocity.y, desired.z)
+	else:
+		velocity.x = desired.x
+		velocity.z = desired.z
+		move_and_slide()
+		_update_locomotion_clip()
+
+
+## Safe velocity from the avoidance simulation. The 2D avoidance used by ground
+## units solves XZ only, so vertical velocity stays owned by _fall().
+func _on_velocity_computed(safe_velocity: Vector3) -> void:
+	if dead:
+		return
+	velocity.x = safe_velocity.x
+	velocity.z = safe_velocity.z
+	move_and_slide()
+	_update_locomotion_clip()
+
+
+## Walk or idle from the motion the body actually achieved, never from the
+## steering intent: a zombie whose safe velocity is zeroed against a neighbour
+## would otherwise march on the spot. The threshold is
+## SurfaceFootstepTracker.MIN_SPEED so the clip and the footstep cadence agree
+## on what counts as moving.
+func _update_locomotion_clip() -> void:
+	if _attacking or dead:
+		return
+	var real := get_real_velocity()
+	if Vector2(real.x, real.z).length() >= SurfaceFootstepTracker.MIN_SPEED:
 		_play_clip(&"walk")
 	else:
-		velocity.x = 0.0
-		velocity.z = 0.0
 		_play_clip(&"idle")
-	_fall(delta)
-	move_and_slide()
 
 
 func _stop(delta: float) -> void:
@@ -289,10 +339,7 @@ func _stop(delta: float) -> void:
 
 
 func _halt(delta: float) -> void:
-	velocity.x = 0.0
-	velocity.z = 0.0
-	_fall(delta)
-	move_and_slide()
+	_apply_horizontal_velocity(Vector3.ZERO, delta)
 
 
 func _fall(delta: float) -> void:

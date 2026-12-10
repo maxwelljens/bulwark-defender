@@ -1,0 +1,11 @@
+[gd_resource type="Theme" format=3 uid="uid://p21so2gtv8m2"]
+
+[ext_resource type="Texture2D" uid="uid://dc80b07xt0ac5" path="res://ui/img/windows/green/default/bar_round_large_square.png" id="1_4w2rp"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_25hbg"]
+texture = ExtResource("1_4w2rp")
+texture_margin_left = 12.0
+texture_margin_right = 12.0
+
+[resource]
+ProgressBar/styles/fill = SubResource("StyleBoxTexture_25hbg")

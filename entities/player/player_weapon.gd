@@ -1,4 +1,4 @@
-@icon("res://addons/at-icons/node3d/gun.svg")
+@icon("res://addons/at-icons/node/gun.svg")
 class_name PlayerWeapon
 extends Node
 ## Hold-to-fire weapon controller: spends magazine rounds and launches physical

@@ -55,18 +55,19 @@ focused game.
 | Path | Purpose |
 | --- | --- |
 | `project.godot` | Renderer, Jolt, input actions, plugin enablement, physics layer names |
-| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, weapon, and vision nodes |
-| `entities/player/player_controller.gd` | Movement, mouse aim, and locomotion clip selection |
+| `entities/player/player.tscn` | Player body, collision, camera, model, HUD, inventory, interaction, weapon, vision, and stats nodes |
+| `entities/player/player_controller.gd` | Movement, stamina-gated sprint, mouse aim, damage entry, death reset, and locomotion clip selection |
 | `entities/player/player_model.gd` | `PlayerModel` scene API, animation playback, facing, and weapon mounting |
 | `entities/player/player_model.tscn` | Imported soldier wrapper, occluded-outline component, and right-arm weapon socket |
 | `entities/player/player_footsteps.gd` | Non-positional player footsteps: audio stream, surface pools and playback |
 | `entities/player/player_inventory.gd` | Compact grid, equipment slots, weight, retained-item pickup/drop/move, and consume untracking |
 | `entities/player/player_interaction.gd` | Hover raycast, pickup input, active weapon synchronization, and pickup sound |
-| `entities/player/player_sfx.gd` | `PlayerSFX`: hurt and world-pickup event sounds; unassigned streams stay silent |
+| `entities/player/player_sfx.gd` | `PlayerSFX`: hurt, death and world-pickup event sounds; unassigned streams stay silent |
+| `entities/player/player_stats.gd` | `PlayerStats`: health/stamina owner, damage entry, death signal, encumbrance modifiers, minimal status hook |
 | `entities/player/player_weapon.gd` | Hold-to-fire controller: magazine rounds, cooldown, physical projectiles, headshot crosshair lock |
 | `entities/player/player_vision.gd` | `PlayerVision`: cursor-aim heading, eye-height physics ray fan, `VisionMask` updates, and lit-region gating of `VisionGate` entities |
 | `entities/projectiles/projectile.gd` / `projectile.tscn` | Physical bullet body: +X-nose flight orientation, impact damage, per-surface `impact_surface` presentation, nearest-ancestor `take_damage` resolution, impact-time `critical_check` authorisation, lifetime |
-| `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee presentation, damage, death and death dissolve |
+| `entities/hostile/zombie.gd` / `zombie.tscn` | Zombie AI: sensing, navigation, melee strike, damage handling, death and death dissolve |
 | `entities/hostile/zombie_hitbox.gd` | Critical head hurtbox on the hostile_head layer, read by crosshair rays only |
 | `entities/hostile/footsteps_3d.gd` | Positional zombie footsteps: audio stream, surface pools and playback |
 | `entities/hostile/speech_3d.gd` / `sound_effects_3d.gd` | Chance/delay-gated zombie speech and combat sound effects |
@@ -80,8 +81,9 @@ focused game.
 | `effects/impacts/` | Placeholder per-surface impact effect scenes (`OneShotEffect3D` roots) |
 | `effects/vision/vision_mask.gd` / `vision_mask.tscn` | `VisionMask` presenter: debug fan, top-down mask `SubViewport`, world-XZ dimming quad |
 | `effects/vision/vision_dim.gdshader` | Depth-reconstructing world-XZ fog-of-war compositor |
-| `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, inventory window, loot tooltip, crosshair, and drop hint |
+| `ui/hud.gd` / `ui/hud.tscn` | Equipment readout, health/stamina bars, hurt overlay, inventory window, loot tooltip, crosshair, and drop hint |
 | `ui/hud_sfx.gd` | `HudSFX`: inventory event sounds (equip, unequip, hold, place, drop); unassigned streams stay silent |
+| `ui/hurt_overlay.gd` | `HurtOverlay`: health-proportional damage vignette; peak alpha and fade scale with missing health |
 | `ui/inventory_window.gd` | Inventory grid, equipment rows, native drag/drop, right-click use, and drop hint |
 | `ui/loot_description.gd` / `ui/loot_description.tscn` | Cursor-following item tooltip |
 | `ui/img/items/` | Item icon textures, currently `xm_90.png` |
@@ -200,6 +202,48 @@ Headless scripts do not reliably discover a new global class without that scan.
   and `collision_mask = 19` (world, vehicles, and hostiles) so movement detects
   world geometry and hostiles. Check the actual scene before changing this;
   layer/mask mismatches previously made vehicles non-colliding.
+
+## Health, stamina and death
+
+`PlayerStats` (`entities/player/player_stats.gd`, the `Stats` node on the
+Player root) is the single owner of vitals. Health and stamina cap at 100, and
+there is **no passive health regeneration** — `heal()` is the hook future
+medical items will call. It emits `health_changed`, `stamina_changed`,
+`damaged(amount, critical, source)`, `died`, and `status_added`.
+
+- `take_damage(amount, critical, source)` is THE damage entry: it clamps,
+  emits `damaged` then `health_changed`, and emits `died` once at 0. Zombie
+  melee routes through the controller's duck-typed `CombatContract`
+  `take_damage`, which adds hit flash and hurt sound before forwarding to
+  stats.
+- Bleeding is wired but not implemented: `inflict_status(status, potency)`
+  emits `status_added`, and a future bleed will live there and tick damage
+  through `take_damage(..., &"bleed")`. There is no status list yet.
+- Stamina drains while sprinting (22/s base) and recovers after
+  `stamina_recovery_delay` (1.2 s) without sprinting (18/s base). Encumbrance
+  — `total weight / max_weight` — scales the drain 1.0→2.0 and the recovery
+  1.0→0.4. `can_sprint()` is false at 0 stamina, and holding sprint at 0 blocks
+  recovery until released, so walk/sprint state cannot flicker.
+- `speed_multiplier()` returns the lower of `exhausted_speed_multiplier`
+  (0.65, stamina ratio < 0.10) and `low_health_speed_multiplier` (0.5, health
+  ratio < 0.15). The controller applies it to the walk or sprint speed, gates
+  sprint through `can_sprint()`, and calls `update_stamina()` every physics
+  frame. All rates, thresholds and multipliers are exports.
+- `HurtOverlay` (`ui/hurt_overlay.gd`, a HUD `TextureRect`) is rendering only:
+  on `damaged` it snaps to a health-proportional peak alpha (0.12 at full
+  health, 0.45 at 0) and tweens back to 0 over a health-proportional fade
+  (0.6 s to 2.0 s), so lower health is both more visible and slower to clear.
+  It rests at alpha 0 and ignores the mouse.
+- `PlayerHUD.bind_stats(stats)` mirrors `bind_inventory`: it tracks
+  `health_changed`/`stamina_changed` into the `HealthBar`/`StaminaBar`
+  `ProgressBar`s and fires the hurt overlay from `damaged`. The Player root
+  calls it in `_ready`; the HUD deliberately has no `stats` export.
+- Death: at 0 health `_on_died` freezes movement and physics, calls
+  `PlayerModel.play_death()` (the exported `death_clip`, played once; `_dead`
+  makes `play_clip` and the fire overlay no-ops), plays
+  `PlayerSFX.death_sound` (unassigned in the scene), and reloads the whole
+  scene after `death_reset_delay` (3 s). The full reload is deliberate: level,
+  zombies, crates, inventory and stats all reset.
 
 ## Items, inventory and HUD
 
@@ -441,10 +485,11 @@ OPENING → EMPTY, and a second `interact()` is a no-op.
   `HearingArea`, as does damage.
   HUNTERs start aware.
 - Aware zombies navigate to the player, stop inside `attack_range`, and play
-  `attack-melee-right`. The attack is presentation only: it deals no player
-  damage, health loss, or knockback, but it calls the player's
-  `take_damage(0.0)` purely so the hit flash plays. Future health plugs into
-  that entry point.
+  `attack-melee-right`. The strike calls the player's
+  `take_damage(attack_damage)` (`attack_damage` default 12.0), so it deals real
+  damage through `PlayerStats` while hit flash and hurt sound play from the
+  same entry point. Future bleeding will be inflicted from this strike through
+  `PlayerStats.inflict_status`.
 - Death disables collision, sensors and the head hitbox, zeroes velocity, plays
   `die` with the death vocal and effects, and calls
   `ZombieFootsteps3D.deactivate()` to stop stepping for good. The gate matters:
@@ -553,8 +598,15 @@ Physics layers currently in use (names match `project.godot`):
 - **3 — `player`:** the Player uses numeric layer **4**, mask **19** (world,
   vehicles, and hostiles).
 - **4 — `item`:** world Items use numeric layer **8**, mask **1** (world only).
-- **5 — `hostile`:** zombies use numeric layer **16**, mask **19** (world,
-  vehicles, hostiles). The critical head hitbox is layer 16, mask 0.
+- **5 — `hostile`:** zombies use numeric layer **16**, mask **23** (world,
+  vehicles, player, hostiles). The critical head hitbox is layer **32**
+  (`hostile_head`), mask 0.
+
+Player and zombie collision must stay mutual. The Player's mask carries
+`hostile`, so the zombie's mask has to carry `player` (bit 4, hence 23 rather
+than 19). With that bit missing, zombies walk into the player capsule and the
+player's own `move_and_slide` resolves the overlap by shoving the player aside,
+which reads as the horde pushing you around.
 
 Changing `collision_profiles.json` does not update already-imported assets by
 itself; reimport the affected assets and rerun validation.
@@ -644,12 +696,11 @@ TIME-animated shine.
   only; triggering stays with callers.
 - `Zombie.take_damage` pulses the zombie's flash. On the player,
   `PlayerModel.pulse_hit_flash()` is the scene API and the Player root script's
-  `take_damage(amount, critical)` is the duck-typed `CombatContract` entry
-  point: it ignores damage (health is not implemented) and only plays the
-  flash. A zombie's melee calls it with `0.0` as pure hit feedback, so future
-  health plugs into that method instead of the attack. `PlayerSFX`
-  (`entities/player/player_sfx.gd`) plays `hurt_sound` from that entry point
-  and `pickup_sound` on world pickup; unassigned streams are silent.
+  `take_damage(amount, critical, source)` is the duck-typed `CombatContract`
+  entry point: it adds hit flash and `PlayerSFX.hurt_sound` feedback, then
+  forwards the damage to `PlayerStats.take_damage()`. A zombie's melee calls it
+  with its `attack_damage`. `PlayerSFX` also plays `pickup_sound` on world
+  pickup; unassigned streams are silent.
 - `GleamOverlay` (`scripts/gleam_overlay.gd`) inserts
   `shaders/highlight.tres` the same way and lets the shader animate from
   `TIME`, so there is no per-frame code. It is wired on `item.tscn` targeting
@@ -820,6 +871,7 @@ scripts so a failed probe cannot hang indefinitely.
 godot --headless --path . --check-only --script res://entities/player/player_controller.gd
 godot --headless --path . --check-only --script res://entities/player/player_model.gd
 godot --headless --path . --check-only --script res://entities/player/player_sfx.gd
+godot --headless --path . --check-only --script res://entities/player/player_stats.gd
 godot --headless --path . --check-only --script res://entities/player/player_footsteps.gd
 godot --headless --path . --check-only --script res://scripts/occluded_outline.gd
 godot --headless --path . --check-only --script res://scripts/glow_dissolve.gd
@@ -851,6 +903,7 @@ godot --headless --path . --check-only --script res://entities/hostile/sound_eff
 godot --headless --path . --check-only --script res://scripts/one_shot_effect_3d.gd
 godot --headless --path . --check-only --script res://ui/hud.gd
 godot --headless --path . --check-only --script res://ui/hud_sfx.gd
+godot --headless --path . --check-only --script res://ui/hurt_overlay.gd
 godot --headless --path . --check-only --script res://ui/inventory_window.gd
 godot --headless --path . --check-only --script res://ui/loot_description.gd
 
@@ -896,7 +949,11 @@ With the Polish locale active (editor runs use `locale/test = "pl"`; exported
 builds follow the OS locale), the HUD, tooltip and item text should render in
 Polish. The drop hint should appear mid-drag and hide on release; right-click
 should equip, unequip or consume as appropriate; once streams are assigned, HUD
-and player event sounds should play on each mapped action.
+and player event sounds should play on each mapped action. Hurt feedback should
+scale with health (subtle at full, insistent when low), both bars should track,
+sprint should drain faster and recover slower when encumbered, movement should
+slow below 10% stamina and 15% health, and death should play the `die` clip and
+death SFX before the level reloads about 3 s later.
 
 Parse-checking does not validate prose. Doc comments carry the behaviour
 contracts for shared modules, so keep each file-level `##` block naming the

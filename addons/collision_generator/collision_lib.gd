@@ -141,14 +141,20 @@ static func audit_scene(scene: Node, source_file: String, profiles: Dictionary) 
 
 static func list_model_files() -> PackedStringArray:
 	var out := PackedStringArray()
-	var dir := DirAccess.open("res://models")
-	if dir == null:
-		return out
-	for file in dir.get_files():
-		if file.ends_with(".glb"):
-			out.append("res://models/" + file)
+	_collect_model_files("res://models", out)
 	out.sort()
 	return out
+
+
+static func _collect_model_files(path: String, out: PackedStringArray) -> void:
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return
+	for file in dir.get_files():
+		if file.ends_with(".glb"):
+			out.append(path.path_join(file))
+	for subdir in dir.get_directories():
+		_collect_model_files(path.path_join(subdir), out)
 
 
 static func _has_valid_collision(mi: MeshInstance3D) -> bool:

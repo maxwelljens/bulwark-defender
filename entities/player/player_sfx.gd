@@ -9,6 +9,7 @@ extends AudioStreamPlayer
 @export_category("Sounds")
 @export var hurt_sound: AudioStream
 @export var pickup_sound: AudioStream
+@export var death_sound: AudioStream
 
 
 func play_hurt() -> void:
@@ -17,6 +18,10 @@ func play_hurt() -> void:
 
 func play_pickup() -> void:
 	_play(pickup_sound)
+
+
+func play_death() -> void:
+	_play(death_sound)
 
 
 func _play(sound: AudioStream) -> void:

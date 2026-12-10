@@ -14,6 +14,11 @@ extends CharacterBody3D
 @export var model: PlayerModel
 @export var camera: Camera3D
 @export var sfx: PlayerSFX
+## Vitals owner; the controller only applies its speed multiplier and forwards
+## damage to it.
+@export var stats: PlayerStats
+## Bound to the vitals signals (bars and hurt overlay) on load.
+@export var hud: PlayerHUD
 
 @export_category("Movement")
 @export var walk_speed: float = 2.0
@@ -27,16 +32,27 @@ extends CharacterBody3D
 ## Horizontal speed below which the character counts as idle.
 @export var moving_threshold: float = 0.15
 
+@export_group("Death")
+## Seconds the corpse lingers before the whole scene reloads.
+@export var death_reset_delay: float = 3.0
+
 ## World-space cursor point on the player's XZ plane. Useful for aiming weapons later.
 var aim_point: Vector3 = Vector3.ZERO
 
+var dead := false
+## This frame's actual sprint state; stamina loss can force it off.
+var _sprinting := false
+
 
 func _ready() -> void:
-	if model == null or camera == null:
-		push_error("PlayerController: assign the model and camera node exports in the Inspector.")
+	if model == null or camera == null or stats == null:
+		push_error("PlayerController: assign the model, camera and stats node exports in the Inspector.")
 		set_physics_process(false)
 		return
 	aim_point = global_position + Vector3(0, 0, -1)
+	stats.died.connect(_on_died)
+	if hud != null:
+		hud.bind_stats(stats)
 
 
 func _physics_process(delta: float) -> void:
@@ -47,6 +63,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _move(delta: float) -> void:
+	_sprinting = false
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	# Screen-relative directions from the camera basis, flattened onto XZ.
 	var fwd := -camera.global_basis.z
@@ -61,8 +78,12 @@ func _move(delta: float) -> void:
 	if dir.length_squared() > 1.0:
 		dir = dir.normalized()
 
-	var sprinting := Input.is_action_pressed(&"sprint") and dir.length_squared() > 0.0
-	var speed := sprint_speed if sprinting else walk_speed
+	# Sprint only while stamina remains; drain/recovery always ticks on the
+	# held intent so releasing sprint is what lets stamina recover.
+	var wants_sprint := Input.is_action_pressed(&"sprint") and dir.length_squared() > 0.0
+	_sprinting = wants_sprint and stats.can_sprint()
+	stats.update_stamina(delta, wants_sprint)
+	var speed := (sprint_speed if _sprinting else walk_speed) * stats.speed_multiplier()
 	var target := dir * speed
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
@@ -88,7 +109,7 @@ func _update_animation() -> void:
 	var desired: StringName
 	if horiz < moving_threshold:
 		desired = &"idle"
-	elif Input.is_action_pressed(&"sprint"):
+	elif _sprinting:
 		desired = &"sprint"
 	else:
 		desired = &"walk"
@@ -101,10 +122,34 @@ func _update_animation() -> void:
 	model.play_clip(desired, speed_scale)
 
 
-## Duck-typed CombatContract damage entry point. Health is not implemented
-## yet, so damage is ignored and only hit-flash feedback plays; zombies call
-## this when a melee strike lands. Future health plugs in here.
-func take_damage(_amount: float, _critical: bool = false) -> void:
+## Duck-typed CombatContract damage entry point; zombies call this when a
+## melee strike lands. Damage is applied by PlayerStats, which owns health,
+## the death signal and the future bleeding hook; this method only adds the
+## hit-flash and hurt-sound feedback.
+func take_damage(amount: float, critical: bool = false, source: StringName = &"") -> void:
+	if dead:
+		return
 	model.pulse_hit_flash()
 	if sfx != null:
 		sfx.play_hurt()
+	stats.take_damage(amount, critical, source)
+
+
+## Death sequence: freeze the body, play the death clip and sound, then reload
+## the whole scene after death_reset_delay so every system starts fresh.
+func _on_died() -> void:
+	if dead:
+		return
+	dead = true
+	velocity = Vector3.ZERO
+	set_physics_process(false)
+	model.play_death()
+	if sfx != null:
+		sfx.play_death()
+	get_tree().create_timer(death_reset_delay).timeout.connect(_reload_level)
+
+
+func _reload_level() -> void:
+	if not is_inside_tree():
+		return
+	get_tree().reload_current_scene()

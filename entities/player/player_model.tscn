@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://pskaey5bbn5a"]
 
-[ext_resource type="PackedScene" uid="uid://2g6712ijk74j" path="res://models/character-soldier.glb" id="1_hwc0q"]
+[ext_resource type="PackedScene" uid="uid://2g6712ijk74j" path="res://models/characters/character-soldier.glb" id="1_hwc0q"]
 [ext_resource type="Script" uid="uid://b8t4edqmbdq3t" path="res://entities/player/player_model.gd" id="2_pmodel"]
 [ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="3_outline"]
 [ext_resource type="ShaderMaterial" path="res://shaders/outline_green.tres" id="4_outline_green"]

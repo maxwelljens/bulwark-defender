@@ -1,4 +1,4 @@
-@icon("res://addons/at-icons/node3d/backpack.svg")
+@icon("res://addons/at-icons/node/backpack.svg")
 class_name PlayerInventory
 extends Node
 ## Retains carried Item nodes as children and tracks a compact grid,

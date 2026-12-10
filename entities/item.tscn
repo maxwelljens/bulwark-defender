@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dpbybg4g7rmv5" path="res://entities/item.gd" id="1_item"]
 [ext_resource type="Resource" uid="uid://c6pk58jbsnfn" path="res://data/items/xm_90.tres" id="2_xm90"]
 [ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="3_outline"]
-[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/blaster-d.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://dj41i7hhr5qov" path="res://models/weapons/blaster-d.glb" id="4_model"]
 [ext_resource type="Script" path="res://scripts/vision_gate.gd" id="5_gate"]
 [ext_resource type="ShaderMaterial" path="res://shaders/outline_orange.tres" id="6_outline_orange"]
 [ext_resource type="Script" path="res://scripts/gleam_overlay.gd" id="7_gleam"]

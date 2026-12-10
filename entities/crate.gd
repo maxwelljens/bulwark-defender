@@ -21,9 +21,9 @@ enum State { CLOSED, OPENING, EMPTY }
 const ITEM_COUNTS := {CrateType.SMALL: 1, CrateType.MEDIUM: 2, CrateType.LARGE: 3}
 ## Variant visual appended under crate_model; LARGE uses the wide crate.
 const MODEL_SCENES := {
-	CrateType.SMALL: preload("res://models/crate-small.glb"),
-	CrateType.MEDIUM: preload("res://models/crate-medium.glb"),
-	CrateType.LARGE: preload("res://models/crate-wide.glb"),
+	CrateType.SMALL: preload("res://models/props/crate-small.glb"),
+	CrateType.MEDIUM: preload("res://models/props/crate-medium.glb"),
+	CrateType.LARGE: preload("res://models/props/crate-wide.glb"),
 }
 const ITEM_SCENE := preload("res://entities/item.tscn")
 ## The only loot definition that exists so far.

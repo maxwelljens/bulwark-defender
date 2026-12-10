@@ -1,7 +1,8 @@
 @icon("res://addons/at-icons/control/info.svg")
 class_name PlayerHUD
 extends Control
-## Player HUD: current equipment, inventory panel, loot tooltip and crosshair.
+## Player HUD: current equipment, inventory panel, loot tooltip, crosshair and
+## the health/stamina bars with the damage vignette.
 
 @export_category("Nodes")
 @export var current_equipment_name: RichTextLabel
@@ -12,6 +13,10 @@ extends Control
 @export var sfx: HudSFX
 @export var loot_description: LootDescription
 @export var crosshair: TextureRect
+## Damage vignette; flashed on every damage event at the current health ratio.
+@export var hurt_overlay: HurtOverlay
+@export var health_bar: ProgressBar
+@export var stamina_bar: ProgressBar
 
 @export_group("Crosshair")
 ## Texture shown while the cursor is on a critical (head) hitbox.
@@ -22,6 +27,7 @@ extends Control
 @export_range(0.0, 1.0) var empty_alpha: float = 0.4
 
 var _inventory: PlayerInventory
+var _stats: PlayerStats
 var _world_hovered: Item
 ## A hovered crate or other interactable: tints the crosshair, never a tooltip.
 var _world_interactable := false
@@ -80,6 +86,45 @@ func bind_inventory(inventory: PlayerInventory) -> void:
 	inventory_window.bind_inventory(inventory)
 	_refresh_equipment()
 	_update_crosshair()
+
+
+## Binds the player's vitals. The player controller calls this once on load;
+## probes may call it directly. Re-binding disconnects the previous stats.
+func bind_stats(stats: PlayerStats) -> void:
+	if _stats != null:
+		if _stats.health_changed.is_connected(_on_health_changed):
+			_stats.health_changed.disconnect(_on_health_changed)
+		if _stats.stamina_changed.is_connected(_on_stamina_changed):
+			_stats.stamina_changed.disconnect(_on_stamina_changed)
+		if _stats.damaged.is_connected(_on_damaged):
+			_stats.damaged.disconnect(_on_damaged)
+	_stats = stats
+	if _stats == null:
+		return
+	_stats.health_changed.connect(_on_health_changed)
+	_stats.stamina_changed.connect(_on_stamina_changed)
+	_stats.damaged.connect(_on_damaged)
+	_on_health_changed(_stats.health, _stats.max_health)
+	_on_stamina_changed(_stats.stamina, _stats.max_stamina)
+
+
+func _on_health_changed(current: float, max_value: float) -> void:
+	if health_bar == null:
+		return
+	health_bar.max_value = max_value
+	health_bar.value = current
+
+
+func _on_stamina_changed(current: float, max_value: float) -> void:
+	if stamina_bar == null:
+		return
+	stamina_bar.max_value = max_value
+	stamina_bar.value = current
+
+
+func _on_damaged(_amount: float, _critical: bool, _source: StringName) -> void:
+	if hurt_overlay != null and _stats != null:
+		hurt_overlay.flash(_stats.health_ratio())
 
 
 ## Sets the world hover: an item shows its tooltip, an interactable (crate) only

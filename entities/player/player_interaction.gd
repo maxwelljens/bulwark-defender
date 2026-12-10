@@ -1,4 +1,4 @@
-@icon("res://addons/at-icons/node3d/click.svg")
+@icon("res://addons/at-icons/node/click.svg")
 class_name PlayerInteraction
 extends Node
 ## Player-facing glue for loot: binds the HUD to the inventory, syncs the

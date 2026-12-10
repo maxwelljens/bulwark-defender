@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bqlhvdwfdy0cl"]
 
 [ext_resource type="Script" uid="uid://pishrbinbwkd" path="res://entities/hostile/footsteps_3d.gd" id="1_aklss"]
-[ext_resource type="PackedScene" uid="uid://c0ry4abhrvsmu" path="res://models/character-zombie.glb" id="1_fobxw"]
+[ext_resource type="PackedScene" uid="uid://c0ry4abhrvsmu" path="res://models/characters/character-zombie.glb" id="1_fobxw"]
 [ext_resource type="Script" uid="uid://bhnpuvo21laij" path="res://scripts/occluded_outline.gd" id="2_i60gn"]
 [ext_resource type="Script" uid="uid://d2mcy3fd4wqnt" path="res://entities/hostile/speech_3d.gd" id="2_taa0w"]
 [ext_resource type="AudioStream" path="res://audio/footsteps/default.tres" id="3_qnjfl"]
@@ -108,7 +108,8 @@ font_size = 44
 
 [node name="Zombie" type="CharacterBody3D" unique_id=1639779671 node_paths=PackedStringArray("agent", "anim", "vision_area", "hearing_area", "hearing_shape", "footsteps", "speech", "sound_effects", "head_hitbox", "hit_indicator", "glow_dissolve", "hit_flash") groups=["zombies"]]
 collision_layer = 16
-collision_mask = 19
+collision_mask = 23
+wall_min_slide_angle = 0.08726646
 script = ExtResource("4_zombie")
 agent = NodePath("NavigationAgent3D")
 anim = NodePath("ZombieModel/AnimationPlayer")
@@ -127,6 +128,11 @@ metadata/impact_surface = "flesh"
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=2038221000]
 path_desired_distance = 0.25
 target_desired_distance = 0.5
+avoidance_enabled = true
+radius = 0.3
+neighbor_distance = 5.0
+time_horizon_agents = 0.7
+max_speed = 2.4
 
 [node name="Footsteps3D" type="AudioStreamPlayer3D" parent="." unique_id=453286294 node_paths=PackedStringArray("body")]
 unit_size = 3.0
